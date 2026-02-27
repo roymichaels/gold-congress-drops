@@ -174,7 +174,7 @@ const Onboard = () => {
     }
   };
 
-  if (authLoading) return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">טוען...</div>;
+  if (authLoading || adminLoading) return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">טוען...</div>;
   if (!user) return null;
 
   // Success screen after submission
