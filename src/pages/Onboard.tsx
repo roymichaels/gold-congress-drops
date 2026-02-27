@@ -158,11 +158,12 @@ const Onboard = () => {
         slug: slug.trim() || `store-${Date.now()}`,
         bio: bio.trim() || null,
         contact_phone: contactWhatsapp.trim() || null,
+        contact_telegram: contactTelegram.trim() || null,
         logo_url: logoUrl || null,
         payment_option_id: selectedOption?.id || null,
         payment_tx_hash: txHash.trim() || null,
         payment_proof_url: proofUrl || null,
-      });
+      } as any);
       if (error) throw error;
 
       toast({ title: "הבקשה נשלחה בהצלחה!" });

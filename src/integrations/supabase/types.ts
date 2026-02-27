@@ -332,6 +332,7 @@ export type Database = {
           admin_notes: string | null
           bio: string | null
           contact_phone: string | null
+          contact_telegram: string | null
           created_at: string
           id: string
           logo_url: string | null
@@ -348,6 +349,7 @@ export type Database = {
           admin_notes?: string | null
           bio?: string | null
           contact_phone?: string | null
+          contact_telegram?: string | null
           created_at?: string
           id?: string
           logo_url?: string | null
@@ -364,6 +366,7 @@ export type Database = {
           admin_notes?: string | null
           bio?: string | null
           contact_phone?: string | null
+          contact_telegram?: string | null
           created_at?: string
           id?: string
           logo_url?: string | null

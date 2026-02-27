@@ -153,6 +153,8 @@ const AdminApplications = () => {
           slug: app.slug,
           bio: app.bio,
           contact_phone: app.contact_phone,
+          contact_telegram: (app as any).contact_telegram || null,
+          contact_whatsapp: app.contact_phone || null,
           logo_url: app.logo_url,
         })
         .select()
@@ -427,6 +429,7 @@ const AdminApplications = () => {
                 <DetailRow icon={Hash} label="Slug" value={selectedApp.slug} mono />
                 {selectedApp.bio && <DetailRow icon={MessageSquare} label="תיאור" value={selectedApp.bio} />}
                 {selectedApp.contact_phone && <DetailRow icon={ExternalLink} label="וואטסאפ" value={selectedApp.contact_phone} mono />}
+                {(selectedApp as any).contact_telegram && <DetailRow icon={MessageSquare} label="טלגרם" value={(selectedApp as any).contact_telegram} mono />}
                 <DetailRow icon={Clock} label="תאריך הגשה" value={
                   new Date(selectedApp.created_at).toLocaleDateString("he-IL") + " • " +
                   new Date(selectedApp.created_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })
