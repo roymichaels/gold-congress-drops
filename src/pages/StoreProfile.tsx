@@ -222,32 +222,75 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
       {/* Top bar — Instagram style */}
       <header className="sticky top-0 z-50 glass border-b border-border/50">
         <div className="flex items-center justify-between h-12 px-4">
-          {isSandboxed ? (
-            <div className="w-5" />
-          ) : (
-            <Link to="/" className="text-muted-foreground hover:text-foreground">
-              <ArrowRight className="w-5 h-5" />
-            </Link>
-          )}
-          <h1 className="font-bold text-lg">{storeName}</h1>
-          <div className="flex gap-3 items-center">
-            {isStoreAdmin && (
-              <button
-                onClick={() => setShowWizard(true)}
-                className="text-foreground hover:text-primary transition-colors"
+          <AnimatePresence mode="wait">
+            {searchOpen ? (
+              <motion.div
+                key="search"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="flex items-center gap-2 w-full"
               >
-                <Plus className="w-6 h-6" />
-              </button>
+                <button
+                  onClick={() => { setSearchOpen(false); setSearchQuery(""); }}
+                  className="text-muted-foreground hover:text-foreground shrink-0"
+                >
+                  <X className="w-5 h-5" />
+                </button>
+                <input
+                  ref={searchInputRef}
+                  type="text"
+                  value={searchQuery}
+                  onChange={e => setSearchQuery(e.target.value)}
+                  placeholder="חפש מוצרים..."
+                  className="flex-1 bg-transparent text-foreground placeholder:text-muted-foreground outline-none text-sm"
+                  autoFocus
+                  dir="rtl"
+                />
+              </motion.div>
+            ) : (
+              <motion.div
+                key="header"
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                exit={{ opacity: 0 }}
+                className="flex items-center justify-between w-full"
+              >
+                {isSandboxed ? (
+                  <div className="w-5" />
+                ) : (
+                  <Link to="/" className="text-muted-foreground hover:text-foreground">
+                    <ArrowRight className="w-5 h-5" />
+                  </Link>
+                )}
+                <h1 className="font-bold text-lg">{storeName}</h1>
+                <div className="flex gap-3 items-center">
+                  <button
+                    onClick={() => { setSearchOpen(true); setTimeout(() => searchInputRef.current?.focus(), 100); }}
+                    className="text-foreground hover:text-primary transition-colors"
+                  >
+                    <Search className="w-5 h-5" />
+                  </button>
+                  {isStoreAdmin && (
+                    <button
+                      onClick={() => setShowWizard(true)}
+                      className="text-foreground hover:text-primary transition-colors"
+                    >
+                      <Plus className="w-6 h-6" />
+                    </button>
+                  )}
+                  {cartItemCount > 0 && (
+                    <Link to={`/store/${slug}/cart`} className="relative text-foreground">
+                      <ShoppingBag className="w-5 h-5" />
+                      <span className="absolute -top-1 -left-1 w-4 h-4 bg-primary rounded-full text-[10px] flex items-center justify-center text-primary-foreground font-bold">
+                        {cartItemCount}
+                      </span>
+                    </Link>
+                  )}
+                </div>
+              </motion.div>
             )}
-            {cartItemCount > 0 && (
-              <Link to={`/store/${slug}/cart`} className="relative text-foreground">
-                <ShoppingBag className="w-5 h-5" />
-                <span className="absolute -top-1 -left-1 w-4 h-4 bg-primary rounded-full text-[10px] flex items-center justify-center text-primary-foreground font-bold">
-                  {cartItemCount}
-                </span>
-              </Link>
-            )}
-          </div>
+          </AnimatePresence>
         </div>
       </header>
 
