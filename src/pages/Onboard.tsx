@@ -154,8 +154,8 @@ const Onboard = () => {
       });
       if (error) throw error;
 
-      toast({ title: "הבקשה נשלחה בהצלחה!", description: "נבדוק את התשלום ונאשר בהקדם" });
-      navigate("/");
+      toast({ title: "הבקשה נשלחה בהצלחה!" });
+      setSubmitted(true);
     } catch (err: any) {
       toast({ title: "שגיאה", description: err.message, variant: "destructive" });
     } finally {
