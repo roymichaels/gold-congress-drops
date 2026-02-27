@@ -1,3 +1,4 @@
+import { useState, useMemo } from "react";
 import { Link } from "react-router-dom";
 import { motion } from "framer-motion";
 import { Search } from "lucide-react";
@@ -9,9 +10,20 @@ import congressLogo from "@/assets/congress-logo-1.jpg";
 const Landing = () => {
   const { data: stores, isLoading } = useStores();
   const { user, signOut } = useAuth();
+  const [searchQuery, setSearchQuery] = useState("");
 
-  // Extract username from email
   const username = user?.email?.replace("@underground.app", "") ?? "";
+
+  const filteredStores = useMemo(() => {
+    if (!stores) return [];
+    if (!searchQuery.trim()) return stores;
+    const q = searchQuery.trim().toLowerCase();
+    return stores.filter(s =>
+      s.name.toLowerCase().includes(q) ||
+      s.slug.toLowerCase().includes(q) ||
+      (s.bio ?? "").toLowerCase().includes(q)
+    );
+  }, [stores, searchQuery]);
 
   return (
     <div className="min-h-screen bg-background">
@@ -45,19 +57,26 @@ const Landing = () => {
           <p className="text-lg text-muted-foreground mb-8 max-w-md mx-auto">הפלטפורמה המובילה. גלה חנויות, מוצרים ומבצעים במקום אחד.</p>
           <div className="relative max-w-md mx-auto">
             <Search className="absolute right-3 top-1/2 -translate-y-1/2 w-5 h-5 text-muted-foreground" />
-            <Input placeholder="חפש חנויות או מוצרים..." className="pr-10 h-12 bg-surface border-border/50 text-foreground placeholder:text-muted-foreground rounded-xl" />
+            <Input
+              placeholder="חפש חנויות..."
+              value={searchQuery}
+              onChange={e => setSearchQuery(e.target.value)}
+              className="pr-10 h-12 bg-surface border-border/50 text-foreground placeholder:text-muted-foreground rounded-xl"
+            />
           </div>
         </motion.div>
       </section>
 
       {/* Featured Stores */}
       <section className="container px-4 pb-20">
-        <h3 className="text-xl font-bold mb-6 text-foreground">חנויות מובילות</h3>
+        <h3 className="text-xl font-bold mb-6 text-foreground">
+          {searchQuery ? `תוצאות חיפוש` : "חנויות מובילות"}
+        </h3>
         {isLoading ? (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">{[1,2,3].map(i => <div key={i} className="aspect-square bg-surface rounded-xl animate-pulse" />)}</div>
-        ) : stores && stores.length > 0 ? (
+        ) : filteredStores.length > 0 ? (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            {stores.map((store, index) => (
+            {filteredStores.map((store, index) => (
               <motion.div key={store.id} initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }} transition={{ delay: index * 0.1 }}>
                 <Link to={`/store/${store.slug}`} className="block group">
                   <div className="aspect-square bg-surface rounded-xl overflow-hidden border border-border/50 hover:border-primary/50 transition-all hover:glow-blue">
@@ -71,6 +90,10 @@ const Landing = () => {
                 </Link>
               </motion.div>
             ))}
+          </div>
+        ) : searchQuery ? (
+          <div className="py-12 text-center text-muted-foreground">
+            <p>לא נמצאו חנויות עבור "{searchQuery}"</p>
           </div>
         ) : (
           <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
@@ -93,10 +116,10 @@ const Landing = () => {
             <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
             <span className="text-[10px]">בית</span>
           </Link>
-          <Link to="/" className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
+          <button onClick={() => document.querySelector<HTMLInputElement>('input[placeholder]')?.focus()} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
             <Search className="w-6 h-6" />
             <span className="text-[10px]">חיפוש</span>
-          </Link>
+          </button>
           <Link to={user ? "/" : "/login"} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
             <span className="text-[10px]">{user ? username : "חשבון"}</span>
