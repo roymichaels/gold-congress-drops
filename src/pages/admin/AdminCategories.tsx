@@ -1,8 +1,8 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowRight, Plus, Edit2, Trash2, X, GripVertical, ChevronDown, ChevronUp, FolderOpen } from "lucide-react";
+import { ArrowRight, Plus, Edit2, Trash2, X, GripVertical, ChevronDown, ChevronUp, Image as ImageIcon } from "lucide-react";
 import { useStore, useCategories } from "@/hooks/useStoreData";
-import { adminCreateCategory, adminUpdateCategory, adminDeleteCategory } from "@/lib/adminApi";
+import { adminCreateCategory, adminUpdateCategory, adminDeleteCategory, uploadImage } from "@/lib/adminApi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
