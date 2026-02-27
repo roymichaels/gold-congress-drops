@@ -469,6 +469,18 @@ const StoreProfile = () => {
           </Link>
         </div>
       </nav>
+
+      {/* Product Wizard */}
+      <AnimatePresence>
+        {showWizard && store && categories && (
+          <ProductWizard
+            storeId={store.id}
+            categories={categories}
+            onClose={() => { setShowWizard(false); setEditingProduct(null); }}
+            editProduct={editingProduct}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };
