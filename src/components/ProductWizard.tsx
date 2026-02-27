@@ -234,17 +234,28 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
             >
               {/* Preview area */}
               <div className="aspect-square bg-surface relative overflow-hidden">
-                {allImages.length > 0 ? (
+                {allMedia.length > 0 ? (
                   <>
-                    <img
-                      src={allImages[activePreview]?.url}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
+                    {allMedia[activePreview]?.video ? (
+                      <video
+                        src={allMedia[activePreview]?.url}
+                        className="w-full h-full object-cover"
+                        controls
+                        autoPlay
+                        muted
+                        loop
+                      />
+                    ) : (
+                      <img
+                        src={allMedia[activePreview]?.url}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    )}
                     {/* Carousel indicator */}
-                    {allImages.length > 1 && (
+                    {allMedia.length > 1 && (
                       <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5">
-                        {allImages.map((_, i) => (
+                        {allMedia.map((_, i) => (
                           <button
                             key={i}
                             onClick={() => setActivePreview(i)}
@@ -263,16 +274,16 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
                       <Trash2 className="w-4 h-4 text-white" />
                     </button>
                     {/* Count badge */}
-                    {allImages.length > 1 && (
+                    {allMedia.length > 1 && (
                       <div className="absolute top-3 right-3 bg-black/60 rounded-full px-2.5 py-1 text-xs text-white font-medium">
-                        {activePreview + 1}/{allImages.length}
+                        {activePreview + 1}/{allMedia.length}
                       </div>
                     )}
                   </>
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground gap-3">
                     <Camera className="w-16 h-16 opacity-30" />
-                    <p className="text-sm">בחר תמונות למוצר</p>
+                    <p className="text-sm">בחר תמונות או סרטונים</p>
                   </div>
                 )}
               </div>
