@@ -320,6 +320,8 @@ export type Database = {
         Row: {
           bio: string | null
           contact_phone: string | null
+          contact_telegram: string | null
+          contact_whatsapp: string | null
           cover_url: string | null
           created_at: string
           delivery_fee: number | null
@@ -336,6 +338,8 @@ export type Database = {
         Insert: {
           bio?: string | null
           contact_phone?: string | null
+          contact_telegram?: string | null
+          contact_whatsapp?: string | null
           cover_url?: string | null
           created_at?: string
           delivery_fee?: number | null
@@ -352,6 +356,8 @@ export type Database = {
         Update: {
           bio?: string | null
           contact_phone?: string | null
+          contact_telegram?: string | null
+          contact_whatsapp?: string | null
           cover_url?: string | null
           created_at?: string
           delivery_fee?: number | null
