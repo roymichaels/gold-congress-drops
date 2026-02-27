@@ -461,8 +461,7 @@ const StoreProfile = () => {
           <ProductWizard
             storeId={store.id}
             categories={categories}
-            onClose={() => { setShowWizard(false); setEditingProduct(null); }}
-            editProduct={editingProduct}
+            onClose={() => setShowWizard(false)}
           />
         )}
       </AnimatePresence>
