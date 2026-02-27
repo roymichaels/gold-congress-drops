@@ -10,6 +10,7 @@ import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
+import { addressSchema, phoneSchema, notesSchema } from "@/lib/validation";
 
 const Checkout = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -24,14 +25,28 @@ const Checkout = () => {
   const [phone, setPhone] = useState("");
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
 
   const items = store ? getStoreItems(store.id) : [];
   const subtotal = store ? getStoreTotal(store.id) : 0;
   const deliveryFee = store?.delivery_fee ?? 0;
   const total = subtotal + deliveryFee;
 
+  const validate = (): boolean => {
+    const errs: Record<string, string> = {};
+    const aRes = addressSchema.safeParse(address);
+    if (!aRes.success) errs.address = aRes.error.errors[0].message;
+    const pRes = phoneSchema.safeParse(phone);
+    if (!pRes.success || !phone.trim()) errs.phone = "מספר טלפון נדרש";
+    const nRes = notesSchema.safeParse(notes);
+    if (!nRes.success) errs.notes = nRes.error.errors[0].message;
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+    if (!validate()) return;
     if (!user || !store) {
       toast({ title: "יש להתחבר תחילה", variant: "destructive" });
       navigate("/login");
@@ -44,14 +59,14 @@ const Checkout = () => {
     setLoading(true);
     try {
       const order = await createOrder(
-        { store_id: store.id, customer_id: user.id, total, delivery_address: address, contact_phone: phone, notes: notes || null },
+        { store_id: store.id, customer_id: user.id, total, delivery_address: address.trim(), contact_phone: phone.trim(), notes: notes.trim() || null },
         items.map(item => ({ product_id: item.productId, quantity: item.quantity, unit_price: item.unitPrice, tier_label: item.tierLabel }))
       );
       clearCart();
       toast({ title: "ההזמנה נשלחה!", description: "נעדכן אותך כשהיא בדרך" });
       navigate(`/store/${slug}/track/${order.id}`);
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: "שגיאה", description: "שגיאה בשליחת ההזמנה", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -72,9 +87,21 @@ const Checkout = () => {
         </div>
 
         <div className="space-y-3">
-          <Input placeholder="כתובת למשלוח" value={address} onChange={e => setAddress(e.target.value)} className="h-12 bg-surface border-border/50 rounded-xl" required />
-          <Input placeholder="טלפון" value={phone} onChange={e => setPhone(e.target.value)} className="h-12 bg-surface border-border/50 rounded-xl" required dir="ltr" type="tel" />
-          <Textarea placeholder="הערות להזמנה (אופציונלי)" value={notes} onChange={e => setNotes(e.target.value)} className="bg-surface border-border/50 rounded-xl min-h-[80px]" />
+          <div>
+            <Input placeholder="כתובת למשלוח" value={address} onChange={e => { setAddress(e.target.value); setErrors(p => ({ ...p, address: "" })); }}
+              className={`h-12 bg-surface border-border/50 rounded-xl ${errors.address ? "border-destructive" : ""}`} required maxLength={500} />
+            {errors.address && <p className="text-xs text-destructive mt-1">{errors.address}</p>}
+          </div>
+          <div>
+            <Input placeholder="טלפון" value={phone} onChange={e => { setPhone(e.target.value); setErrors(p => ({ ...p, phone: "" })); }}
+              className={`h-12 bg-surface border-border/50 rounded-xl ${errors.phone ? "border-destructive" : ""}`} required dir="ltr" type="tel" maxLength={20} />
+            {errors.phone && <p className="text-xs text-destructive mt-1">{errors.phone}</p>}
+          </div>
+          <div>
+            <Textarea placeholder="הערות להזמנה (אופציונלי)" value={notes} onChange={e => { setNotes(e.target.value); setErrors(p => ({ ...p, notes: "" })); }}
+              className="bg-surface border-border/50 rounded-xl min-h-[80px]" maxLength={1000} />
+            {errors.notes && <p className="text-xs text-destructive mt-1">{errors.notes}</p>}
+          </div>
         </div>
 
         <div className="bg-surface rounded-xl p-4 space-y-2">
