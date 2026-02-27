@@ -57,7 +57,7 @@ const Onboard = () => {
   }, [storeName]);
 
   // Check if platform admin
-  const { data: isPlatformAdmin = false } = useQuery({
+  const { data: isPlatformAdmin = false, isLoading: adminLoading } = useQuery({
     queryKey: ["is_platform_admin", user?.id],
     queryFn: async () => {
       if (!user?.id) return false;
@@ -140,7 +140,7 @@ const Onboard = () => {
   const canProceedStep1 = isPlatformAdmin || (selectedOption && txHash.trim().length >= 5);
 
   const handleSubmit = async () => {
-    if (!user || !selectedOption) return;
+    if (!user || (!isPlatformAdmin && !selectedOption)) return;
     setSubmitting(true);
     try {
       let logoUrl: string | undefined;
@@ -154,13 +154,13 @@ const Onboard = () => {
 
       const { error } = await supabase.from("store_applications").insert({
         user_id: user.id,
-        store_name: storeName.trim(),
-        slug: slug.trim(),
+        store_name: storeName.trim() || "חנות חדשה",
+        slug: slug.trim() || `store-${Date.now()}`,
         bio: bio.trim() || null,
         contact_phone: contactWhatsapp.trim() || null,
         logo_url: logoUrl || null,
-        payment_option_id: selectedOption.id,
-        payment_tx_hash: txHash.trim(),
+        payment_option_id: selectedOption?.id || null,
+        payment_tx_hash: txHash.trim() || null,
         payment_proof_url: proofUrl || null,
       });
       if (error) throw error;
@@ -174,7 +174,7 @@ const Onboard = () => {
     }
   };
 
-  if (authLoading) return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">טוען...</div>;
+  if (authLoading || adminLoading) return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">טוען...</div>;
   if (!user) return null;
 
   // Success screen after submission
