@@ -1,7 +1,7 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, User, LogOut, Shield, Plus, FileText, Lock, Radio, Fingerprint, Eye } from "lucide-react";
+import { ChevronDown, User, LogOut, Shield, Plus, FileText, Lock, Radio, Fingerprint, Eye, Store } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
