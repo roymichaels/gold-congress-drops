@@ -80,8 +80,10 @@ const buildCategoryGroups = (categories: Category[]): {
   return { groups, standalone };
 };
 
-const StoreProfile = () => {
+const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
   const { slug } = useParams<{ slug: string }>();
+  const location = useLocation();
+  const isSandboxed = sandboxed || location.pathname.startsWith("/s/");
   const { data: store, isLoading: storeLoading } = useStore(slug!);
   const { data: categories } = useCategories(store?.id ?? "");
   const { data: products } = useProducts(store?.id ?? "");
