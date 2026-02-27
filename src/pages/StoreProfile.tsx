@@ -1,13 +1,14 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Settings } from "lucide-react";
-import { useStore, useCategories, useProducts, useStoreContent } from "@/hooks/useStoreData";
+import { motion, AnimatePresence } from "framer-motion";
+import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Plus, Edit2 } from "lucide-react";
+import { useStore, useCategories, useProducts, useStoreContent, usePriceTiers } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
+import ProductWizard from "@/components/ProductWizard";
 import congressLogo1 from "@/assets/congress-logo-1.jpg";
 import congressLogo2 from "@/assets/congress-logo-2.jpg";
-import type { Category } from "@/lib/api";
+import type { Category, Product } from "@/lib/api";
 
 type Tab = "grid" | "reels" | "info";
 
@@ -88,8 +89,10 @@ const StoreProfile = () => {
   const { getStoreItems } = useCart();
   const { isStoreAdmin } = useUserRole(store?.id);
   const [activeTab, setActiveTab] = useState<Tab>("grid");
-  const [selectedGroup, setSelectedGroup] = useState<string | null>(null); // group key or category id
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [selectedSubCategory, setSelectedSubCategory] = useState<string | null>(null);
+  const [showWizard, setShowWizard] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   const { groups, standalone } = useMemo(() => {
     if (!categories) return { groups: [], standalone: [] };
@@ -166,9 +169,12 @@ const StoreProfile = () => {
           <h1 className="font-bold text-lg">{storeName}</h1>
           <div className="flex gap-3 items-center">
             {isStoreAdmin && (
-              <Link to={`/store/${slug}/admin`} className="text-muted-foreground hover:text-foreground">
-                <Settings className="w-5 h-5" />
-              </Link>
+              <button
+                onClick={() => { setEditingProduct(null); setShowWizard(true); }}
+                className="text-foreground hover:text-primary transition-colors"
+              >
+                <Plus className="w-6 h-6" />
+              </button>
             )}
             {cartItemCount > 0 && (
               <Link to={`/store/${slug}/cart`} className="relative text-foreground">
@@ -375,6 +381,20 @@ const StoreProfile = () => {
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <span className="text-white text-xs font-bold">{product.name}</span>
                     </div>
+                    {/* Admin edit button */}
+                    {isStoreAdmin && (
+                      <button
+                        onClick={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                          setEditingProduct(product);
+                          setShowWizard(true);
+                        }}
+                        className="absolute top-1.5 left-1.5 w-7 h-7 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
+                      >
+                        <Edit2 className="w-3.5 h-3.5 text-white" />
+                      </button>
+                    )}
                   </div>
                 </Link>
               </motion.div>
@@ -382,7 +402,13 @@ const StoreProfile = () => {
           ) : (
             <div className="col-span-3 py-20 text-center text-muted-foreground">
               <p className="text-sm">אין מוצרים עדיין</p>
-              <p className="text-xs mt-1">המנהל יוסיף מוצרים בקרוב</p>
+              {isStoreAdmin ? (
+                <button onClick={() => { setEditingProduct(null); setShowWizard(true); }} className="text-primary text-xs mt-1 hover:underline">
+                  + הוסף מוצר ראשון
+                </button>
+              ) : (
+                <p className="text-xs mt-1">המנהל יוסיף מוצרים בקרוב</p>
+              )}
             </div>
           )}
         </div>
@@ -443,6 +469,18 @@ const StoreProfile = () => {
           </Link>
         </div>
       </nav>
+
+      {/* Product Wizard */}
+      <AnimatePresence>
+        {showWizard && store && categories && (
+          <ProductWizard
+            storeId={store.id}
+            categories={categories}
+            onClose={() => { setShowWizard(false); setEditingProduct(null); }}
+            editProduct={editingProduct}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };
