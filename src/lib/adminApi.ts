@@ -62,6 +62,7 @@ export const adminUpdateCategory = async (id: string, updates: Partial<{
   image_url: string;
   sort_order: number;
   is_active: boolean;
+  parent_id: string | null;
 }>) => {
   const { error } = await supabase.from("categories").update(updates).eq("id", id);
   if (error) throw error;
