@@ -1,14 +1,14 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Plus, Edit2 } from "lucide-react";
+import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Plus } from "lucide-react";
 import { useStore, useCategories, useProducts, useStoreContent, usePriceTiers } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import ProductWizard from "@/components/ProductWizard";
 import congressLogo1 from "@/assets/congress-logo-1.jpg";
 import congressLogo2 from "@/assets/congress-logo-2.jpg";
-import type { Category, Product } from "@/lib/api";
+import type { Category } from "@/lib/api";
 
 type Tab = "grid" | "reels" | "info";
 
@@ -92,7 +92,6 @@ const StoreProfile = () => {
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [selectedSubCategory, setSelectedSubCategory] = useState<string | null>(null);
   const [showWizard, setShowWizard] = useState(false);
-  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   const { groups, standalone } = useMemo(() => {
     if (!categories) return { groups: [], standalone: [] };
@@ -170,7 +169,7 @@ const StoreProfile = () => {
           <div className="flex gap-3 items-center">
             {isStoreAdmin && (
               <button
-                onClick={() => { setEditingProduct(null); setShowWizard(true); }}
+                onClick={() => setShowWizard(true)}
                 className="text-foreground hover:text-primary transition-colors"
               >
                 <Plus className="w-6 h-6" />
@@ -381,20 +380,6 @@ const StoreProfile = () => {
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <span className="text-white text-xs font-bold">{product.name}</span>
                     </div>
-                    {/* Admin edit button */}
-                    {isStoreAdmin && (
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setEditingProduct(product);
-                          setShowWizard(true);
-                        }}
-                        className="absolute top-1.5 left-1.5 w-7 h-7 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                      >
-                        <Edit2 className="w-3.5 h-3.5 text-white" />
-                      </button>
-                    )}
                   </div>
                 </Link>
               </motion.div>
@@ -403,7 +388,7 @@ const StoreProfile = () => {
             <div className="col-span-3 py-20 text-center text-muted-foreground">
               <p className="text-sm">אין מוצרים עדיין</p>
               {isStoreAdmin ? (
-                <button onClick={() => { setEditingProduct(null); setShowWizard(true); }} className="text-primary text-xs mt-1 hover:underline">
+                <button onClick={() => setShowWizard(true)} className="text-primary text-xs mt-1 hover:underline">
                   + הוסף מוצר ראשון
                 </button>
               ) : (
@@ -476,8 +461,7 @@ const StoreProfile = () => {
           <ProductWizard
             storeId={store.id}
             categories={categories}
-            onClose={() => { setShowWizard(false); setEditingProduct(null); }}
-            editProduct={editingProduct}
+            onClose={() => setShowWizard(false)}
           />
         )}
       </AnimatePresence>

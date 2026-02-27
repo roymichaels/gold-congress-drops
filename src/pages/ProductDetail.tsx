@@ -1,19 +1,26 @@
 import { useParams, Link } from "react-router-dom";
-import { ArrowRight, ShoppingBag } from "lucide-react";
-import { useProduct, usePriceTiers } from "@/hooks/useStoreData";
+import { ArrowRight, ShoppingBag, Edit2 } from "lucide-react";
+import { useProduct, usePriceTiers, useStore, useCategories } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
+import { useUserRole } from "@/hooks/useUserRole";
 import { useState, useMemo } from "react";
+import { AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
 import { useToast } from "@/hooks/use-toast";
+import ProductWizard from "@/components/ProductWizard";
 
 const ProductDetail = () => {
   const { slug, productId } = useParams<{ slug: string; productId: string }>();
+  const { data: store } = useStore(slug!);
   const { data: product, isLoading } = useProduct(productId!);
   const { data: tiers } = usePriceTiers(productId!);
+  const { data: categories } = useCategories(store?.id ?? "");
   const { addItem } = useCart();
+  const { isStoreAdmin } = useUserRole(store?.id);
   const { toast } = useToast();
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
+  const [showWizard, setShowWizard] = useState(false);
 
   const currentTier = useMemo(() => {
     if (!tiers || tiers.length === 0) return null;
@@ -49,7 +56,14 @@ const ProductDetail = () => {
       <header className="sticky top-0 z-50 glass border-b border-border/50 flex items-center h-12 px-4">
         <Link to={`/store/${slug}`} className="text-muted-foreground hover:text-foreground"><ArrowRight className="w-5 h-5" /></Link>
         <h1 className="flex-1 text-center font-bold text-sm truncate">{product.name}</h1>
-        <Link to={`/store/${slug}/cart`} className="text-muted-foreground hover:text-foreground"><ShoppingBag className="w-5 h-5" /></Link>
+        <div className="flex items-center gap-2">
+          {isStoreAdmin && (
+            <button onClick={() => setShowWizard(true)} className="text-muted-foreground hover:text-primary">
+              <Edit2 className="w-5 h-5" />
+            </button>
+          )}
+          <Link to={`/store/${slug}/cart`} className="text-muted-foreground hover:text-foreground"><ShoppingBag className="w-5 h-5" /></Link>
+        </div>
       </header>
 
       {/* Image gallery */}
@@ -120,6 +134,19 @@ const ProductDetail = () => {
           הוסף לעגלה {currentTier ? `• ₪${(quantity * currentTier.price_per_unit).toFixed(0)}` : ""}
         </Button>
       </div>
+
+      {/* Edit Wizard */}
+      <AnimatePresence>
+        {showWizard && store && categories && (
+          <ProductWizard
+            storeId={store.id}
+            categories={categories}
+            onClose={() => setShowWizard(false)}
+            editProduct={product}
+            editTiers={tiers}
+          />
+        )}
+      </AnimatePresence>
     </div>
   );
 };
