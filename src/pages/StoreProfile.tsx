@@ -180,8 +180,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
     );
   };
 
-  // Get first image for a group (from first category in group)
+  // Get first image for a group (from parent category, then first child)
   const getGroupImage = (group: CategoryGroup) => {
+    if (group.parentCategory.image_url) return group.parentCategory.image_url;
     for (const catId of group.categoryIds) {
       const cat = categories?.find(c => c.id === catId);
       if (cat?.image_url) return cat.image_url;
