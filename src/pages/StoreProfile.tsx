@@ -19,45 +19,49 @@ const isVideoUrl = (url: string) => /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(url);
 interface CategoryGroup {
   key: string;
   label: string;
+  parentCategory: Category;
   categoryIds: string[];
   subcategories: { id: string; label: string }[];
 }
 
 /**
- * Build category groups from flat category list using group_key from DB.
+ * Build category groups from flat category list using parent_id from DB.
+ * Parent categories (those with children) become groups.
+ * Categories without parent_id and without children are standalone.
  */
 const buildCategoryGroups = (categories: Category[]): {
   groups: CategoryGroup[];
   standalone: Category[];
 } => {
-  const used = new Set<string>();
-  const groupMap = new Map<string, Category[]>();
-
-  // Group categories by group_key
+  // Find which category IDs are used as parent_id
+  const childrenMap = new Map<string, Category[]>();
   for (const cat of categories) {
-    const gk = (cat as any).group_key as string | null;
-    if (gk) {
-      if (!groupMap.has(gk)) groupMap.set(gk, []);
-      groupMap.get(gk)!.push(cat);
+    const pid = (cat as any).parent_id as string | null;
+    if (pid) {
+      if (!childrenMap.has(pid)) childrenMap.set(pid, []);
+      childrenMap.get(pid)!.push(cat);
     }
   }
 
   const groups: CategoryGroup[] = [];
-  for (const [key, cats] of groupMap) {
-    if (cats.length > 1) {
-      // Use the first category's name as group label
-      const label = cats[0].name;
+  const usedIds = new Set<string>();
+
+  for (const cat of categories) {
+    if (childrenMap.has(cat.id)) {
+      const children = childrenMap.get(cat.id)!;
       groups.push({
-        key,
-        label,
-        categoryIds: cats.map(c => c.id),
-        subcategories: cats.map(c => ({ id: c.id, label: c.name })),
+        key: cat.id,
+        label: cat.name,
+        parentCategory: cat,
+        categoryIds: children.map(c => c.id),
+        subcategories: children.map(c => ({ id: c.id, label: c.name })),
       });
-      cats.forEach(c => used.add(c.id));
+      usedIds.add(cat.id);
+      children.forEach(c => usedIds.add(c.id));
     }
   }
 
-  const standalone = categories.filter(c => !used.has(c.id));
+  const standalone = categories.filter(c => !usedIds.has(c.id));
   return { groups, standalone };
 };
 
@@ -176,8 +180,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
     );
   };
 
-  // Get first image for a group (from first category in group)
+  // Get first image for a group (from parent category, then first child)
   const getGroupImage = (group: CategoryGroup) => {
+    if (group.parentCategory.image_url) return group.parentCategory.image_url;
     for (const catId of group.categoryIds) {
       const cat = categories?.find(c => c.id === catId);
       if (cat?.image_url) return cat.image_url;

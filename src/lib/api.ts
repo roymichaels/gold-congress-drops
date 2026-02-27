@@ -30,6 +30,7 @@ export interface Category {
   name_en: string | null;
   image_url: string | null;
   group_key: string | null;
+  parent_id: string | null;
   sort_order: number;
   is_active: boolean;
 }

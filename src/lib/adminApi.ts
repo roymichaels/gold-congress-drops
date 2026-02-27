@@ -48,6 +48,8 @@ export const adminCreateCategory = async (cat: {
   name_en?: string;
   image_url?: string;
   sort_order?: number;
+  parent_id?: string;
+  group_key?: string;
 }) => {
   const { data, error } = await supabase.from("categories").insert(cat).select().single();
   if (error) throw error;
@@ -60,6 +62,7 @@ export const adminUpdateCategory = async (id: string, updates: Partial<{
   image_url: string;
   sort_order: number;
   is_active: boolean;
+  parent_id: string | null;
 }>) => {
   const { error } = await supabase.from("categories").update(updates).eq("id", id);
   if (error) throw error;
