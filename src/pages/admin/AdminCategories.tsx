@@ -75,6 +75,8 @@ const AdminCategories = () => {
     setName(cat.name);
     setNameEn(cat.name_en ?? "");
     setParentId((cat as any).parent_id ?? null);
+    setExistingImageUrl(cat.image_url ?? null);
+    setImageFile(null);
     setShowForm(true);
   };
 
