@@ -2,6 +2,7 @@ import { useParams, Link } from "react-router-dom";
 import { ArrowRight, CheckCircle, Truck, Package, Clock } from "lucide-react";
 import { useOrder, useOrderItems, useStore } from "@/hooks/useStoreData";
 import { useProduct } from "@/hooks/useStoreData";
+import { useStoreTheme } from "@/hooks/useStoreTheme";
 
 const steps = [
   { key: "received", label: "התקבלה", icon: Clock },
