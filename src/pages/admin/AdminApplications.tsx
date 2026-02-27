@@ -106,11 +106,12 @@ const AdminApplications = () => {
   });
 
   // Sync platform settings to state
-  useState(() => {});
-  if (platformSettings && !contactTelegram && !contactMessage) {
-    if (platformSettings.onboard_contact_telegram) setContactTelegram(platformSettings.onboard_contact_telegram);
-    if (platformSettings.onboard_contact_message) setContactMessage(platformSettings.onboard_contact_message);
-  }
+  useEffect(() => {
+    if (platformSettings) {
+      setContactTelegram(platformSettings.onboard_contact_telegram || "");
+      setContactMessage(platformSettings.onboard_contact_message || "");
+    }
+  }, [platformSettings]);
 
   const saveSettings = async () => {
     setSavingSettings(true);
