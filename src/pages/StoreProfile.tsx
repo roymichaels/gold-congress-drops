@@ -164,9 +164,13 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
       {/* Top bar — Instagram style */}
       <header className="sticky top-0 z-50 glass border-b border-border/50">
         <div className="flex items-center justify-between h-12 px-4">
-          <Link to="/" className="text-muted-foreground hover:text-foreground">
-            <ArrowRight className="w-5 h-5" />
-          </Link>
+          {isSandboxed ? (
+            <div className="w-5" />
+          ) : (
+            <Link to="/" className="text-muted-foreground hover:text-foreground">
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+          )}
           <h1 className="font-bold text-lg">{storeName}</h1>
           <div className="flex gap-3 items-center">
             {isStoreAdmin && (
