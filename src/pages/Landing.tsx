@@ -1,17 +1,69 @@
-import { useState, useMemo } from "react";
-import { Link } from "react-router-dom";
+import { useState, useMemo, useRef, useEffect } from "react";
+import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search } from "lucide-react";
+import { Search, ChevronDown, User, LogOut, Shield } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useStores } from "@/hooks/useStoreData";
 import { useAuth } from "@/contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 const Landing = () => {
   const { data: stores, isLoading } = useStores();
   const { user, signOut } = useAuth();
+  const navigate = useNavigate();
   const [searchQuery, setSearchQuery] = useState("");
+  const [dropdownOpen, setDropdownOpen] = useState(false);
+  const dropdownRef = useRef<HTMLDivElement>(null);
 
-  const username = user?.email?.replace("@underground.app", "") ?? "";
+  const displayName = user?.user_metadata?.display_name || user?.email?.split("@")[0] || "";
+
+  // Check if user is platform admin
+  const { data: isPlatformAdmin = false } = useQuery({
+    queryKey: ["user_role", "platform_admin", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return false;
+      const { data } = await supabase.rpc("has_role", {
+        _user_id: user.id,
+        _role: "admin",
+      });
+      return data === true;
+    },
+    enabled: !!user?.id,
+  });
+
+  // Get stores user is admin of
+  const { data: adminStores = [] } = useQuery({
+    queryKey: ["admin_stores", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return [];
+      const { data: roles } = await supabase
+        .from("user_roles")
+        .select("store_id")
+        .eq("user_id", user.id)
+        .eq("role", "admin")
+        .not("store_id", "is", null);
+      if (!roles?.length) return [];
+      const storeIds = roles.map(r => r.store_id).filter(Boolean) as string[];
+      const { data: storeData } = await supabase
+        .from("stores")
+        .select("id, name, slug")
+        .in("id", storeIds);
+      return storeData ?? [];
+    },
+    enabled: !!user?.id,
+  });
+
+  // Close dropdown on outside click
+  useEffect(() => {
+    const handler = (e: MouseEvent) => {
+      if (dropdownRef.current && !dropdownRef.current.contains(e.target as Node)) {
+        setDropdownOpen(false);
+      }
+    };
+    document.addEventListener("mousedown", handler);
+    return () => document.removeEventListener("mousedown", handler);
+  }, []);
 
   const filteredStores = useMemo(() => {
     if (!stores) return [];
@@ -29,22 +81,99 @@ const Landing = () => {
       {/* Header */}
       <header className="sticky top-0 z-50 glass border-b border-border/50">
         <div className="container flex items-center justify-between h-14 px-4">
-          <h1 className="text-lg font-bold font-display text-gradient-blue">אנדרגראונד</h1>
-          <div className="flex gap-2 items-center">
-            {user ? (
-              <>
-                <span className="text-sm text-muted-foreground">{username}</span>
-                <button onClick={() => signOut()} className="text-sm text-muted-foreground hover:text-foreground transition-colors">
-                  יציאה
-                </button>
-              </>
-            ) : (
-              <>
-                <Link to="/login" className="text-sm text-muted-foreground hover:text-foreground transition-colors">התחברות</Link>
-                <Link to="/register" className="text-sm bg-primary text-primary-foreground px-4 py-1.5 rounded-lg hover:bg-primary/90 transition-colors">הרשמה</Link>
-              </>
+          {/* App name dropdown */}
+          <div className="relative" ref={dropdownRef}>
+            <button
+              onClick={() => setDropdownOpen(o => !o)}
+              className="flex items-center gap-1 text-lg font-bold font-display text-gradient-blue hover:opacity-80 transition-opacity"
+            >
+              אנדרגראונד
+              <ChevronDown className={`w-4 h-4 text-primary transition-transform ${dropdownOpen ? "rotate-180" : ""}`} />
+            </button>
+
+            {dropdownOpen && (
+              <motion.div
+                initial={{ opacity: 0, y: -8 }}
+                animate={{ opacity: 1, y: 0 }}
+                exit={{ opacity: 0, y: -8 }}
+                className="absolute top-full right-0 mt-2 w-56 bg-card border border-border/50 rounded-xl shadow-xl overflow-hidden z-50"
+              >
+                {user ? (
+                  <>
+                    <Link
+                      to="/profile"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30"
+                    >
+                      <User className="w-4 h-4 text-primary" />
+                      <div className="min-w-0">
+                        <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
+                        <p className="text-xs text-muted-foreground">הפרופיל שלי</p>
+                      </div>
+                    </Link>
+
+                    {/* Admin store links */}
+                    {adminStores.map(store => (
+                      <Link
+                        key={store.id}
+                        to={`/store/${store.slug}/admin`}
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30"
+                      >
+                        <Shield className="w-4 h-4 text-accent" />
+                        <span className="text-sm text-foreground">ניהול {store.name}</span>
+                      </Link>
+                    ))}
+
+                    {isPlatformAdmin && adminStores.length === 0 && (
+                      <div className="flex items-center gap-3 px-4 py-3 border-b border-border/30">
+                        <Shield className="w-4 h-4 text-accent" />
+                        <span className="text-sm text-muted-foreground">מנהל פלטפורמה</span>
+                      </div>
+                    )}
+
+                    <button
+                      onClick={async () => {
+                        setDropdownOpen(false);
+                        await signOut();
+                      }}
+                      className="flex items-center gap-3 px-4 py-3 w-full hover:bg-destructive/10 transition-colors text-destructive"
+                    >
+                      <LogOut className="w-4 h-4" />
+                      <span className="text-sm">יציאה</span>
+                    </button>
+                  </>
+                ) : (
+                  <>
+                    <Link
+                      to="/login"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30"
+                    >
+                      <User className="w-4 h-4 text-muted-foreground" />
+                      <span className="text-sm text-foreground">התחברות</span>
+                    </Link>
+                    <Link
+                      to="/register"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors"
+                    >
+                      <User className="w-4 h-4 text-primary" />
+                      <span className="text-sm text-primary font-medium">הרשמה</span>
+                    </Link>
+                  </>
+                )}
+              </motion.div>
             )}
           </div>
+
+          {/* Right side - login/register for guests */}
+          {!user && (
+            <div className="flex gap-2 items-center">
+              <Link to="/login" className="text-sm text-muted-foreground hover:text-foreground transition-colors">התחברות</Link>
+              <Link to="/register" className="text-sm bg-primary text-primary-foreground px-4 py-1.5 rounded-lg hover:bg-primary/90 transition-colors">הרשמה</Link>
+            </div>
+          )}
         </div>
       </header>
 
@@ -96,24 +225,6 @@ const Landing = () => {
           </div>
         )}
       </section>
-
-      {/* Bottom nav */}
-      <nav className="fixed bottom-0 inset-x-0 z-50 glass border-t border-border/50">
-        <div className="flex items-center justify-around h-14 max-w-md mx-auto">
-          <Link to="/" className="flex flex-col items-center gap-0.5 text-primary">
-            <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-            <span className="text-[10px]">בית</span>
-          </Link>
-          <button onClick={() => document.querySelector<HTMLInputElement>('input[placeholder]')?.focus()} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
-            <Search className="w-6 h-6" />
-            <span className="text-[10px]">חיפוש</span>
-          </button>
-          <Link to={user ? "/" : "/login"} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
-            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path d="M20 21v-2a4 4 0 00-4-4H8a4 4 0 00-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
-            <span className="text-[10px]">{user ? username : "חשבון"}</span>
-          </Link>
-        </div>
-      </nav>
     </div>
   );
 };
