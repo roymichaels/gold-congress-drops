@@ -169,9 +169,12 @@ const StoreProfile = () => {
           <h1 className="font-bold text-lg">{storeName}</h1>
           <div className="flex gap-3 items-center">
             {isStoreAdmin && (
-              <Link to={`/store/${slug}/admin`} className="text-muted-foreground hover:text-foreground">
-                <Settings className="w-5 h-5" />
-              </Link>
+              <button
+                onClick={() => { setEditingProduct(null); setShowWizard(true); }}
+                className="text-foreground hover:text-primary transition-colors"
+              >
+                <Plus className="w-6 h-6" />
+              </button>
             )}
             {cartItemCount > 0 && (
               <Link to={`/store/${slug}/cart`} className="relative text-foreground">
