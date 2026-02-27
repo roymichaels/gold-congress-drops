@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { adminCreateProduct, adminUpdateProduct, adminSetPriceTiers, uploadImage } from "@/lib/adminApi";
+import { adminCreateProduct, adminUpdateProduct, adminDeleteProduct, adminSetPriceTiers, uploadImage } from "@/lib/adminApi";
 import type { Product, Category, PriceTier } from "@/lib/api";
 
 type Step = "gallery" | "details" | "pricing";
@@ -535,6 +535,30 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
             </motion.div>
           )}
         </AnimatePresence>
+
+        {/* Delete product card — always visible when editing */}
+        {editProduct && (
+          <div className="shrink-0 p-4 border-t border-border/50">
+            <button
+              type="button"
+              onClick={async () => {
+                if (!confirm("למחוק את המוצר?")) return;
+                try {
+                  await adminDeleteProduct(editProduct.id);
+                  queryClient.invalidateQueries({ queryKey: ["products"] });
+                  toast({ title: "המוצר נמחק" });
+                  onClose();
+                } catch (err: any) {
+                  toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+                }
+              }}
+              className="w-full h-12 rounded-xl bg-destructive/10 text-destructive font-bold text-sm hover:bg-destructive/20 transition-colors flex items-center justify-center gap-2"
+            >
+              <Trash2 className="w-4 h-4" />
+              מחק מוצר
+            </button>
+          </div>
+        )}
       </div>
     </motion.div>
   );
