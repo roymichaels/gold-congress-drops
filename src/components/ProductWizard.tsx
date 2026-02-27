@@ -93,7 +93,7 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
       const fileIdx = index - existingImages.length;
       setImageFiles(files => files.filter((_, i) => i !== fileIdx));
     }
-    if (activePreview >= allImages.length - 1) setActivePreview(Math.max(0, allImages.length - 2));
+    if (activePreview >= allMedia.length - 1) setActivePreview(Math.max(0, allMedia.length - 2));
   };
 
   const canProceedFromGallery = allImages.length > 0 || editProduct;
