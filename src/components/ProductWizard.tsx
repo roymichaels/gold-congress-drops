@@ -96,7 +96,7 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
     if (activePreview >= allMedia.length - 1) setActivePreview(Math.max(0, allMedia.length - 2));
   };
 
-  const canProceedFromGallery = allImages.length > 0 || editProduct;
+  const canProceedFromGallery = allMedia.length > 0 || editProduct;
   const canProceedFromDetails = name.trim().length > 0;
 
   const handleSave = async () => {
