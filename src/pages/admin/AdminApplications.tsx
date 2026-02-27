@@ -153,6 +153,8 @@ const AdminApplications = () => {
           slug: app.slug,
           bio: app.bio,
           contact_phone: app.contact_phone,
+          contact_telegram: (app as any).contact_telegram || null,
+          contact_whatsapp: app.contact_phone || null,
           logo_url: app.logo_url,
         })
         .select()
