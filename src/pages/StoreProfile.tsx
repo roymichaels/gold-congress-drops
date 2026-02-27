@@ -169,7 +169,7 @@ const StoreProfile = () => {
           <div className="flex gap-3 items-center">
             {isStoreAdmin && (
               <button
-                onClick={() => { setEditingProduct(null); setShowWizard(true); }}
+                onClick={() => setShowWizard(true)}
                 className="text-foreground hover:text-primary transition-colors"
               >
                 <Plus className="w-6 h-6" />
