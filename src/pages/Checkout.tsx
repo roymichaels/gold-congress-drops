@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useStoreTheme } from "@/hooks/useStoreTheme";
 import { createOrder } from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
