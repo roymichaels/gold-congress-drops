@@ -2,6 +2,7 @@ import { Link, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
 import { useAuth } from "@/contexts/AuthContext";
+import { useStoreTheme } from "@/hooks/useStoreTheme";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 import type { Order } from "@/lib/api";
@@ -26,6 +27,7 @@ const Orders = () => {
   const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
   const { data: store } = useStore(slug!);
+  useStoreTheme(store);
 
   // Fetch orders filtered by store AND customer
   const { data: orders, isLoading } = useQuery({

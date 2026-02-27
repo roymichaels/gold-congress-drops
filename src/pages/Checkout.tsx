@@ -4,6 +4,7 @@ import { ArrowRight } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
+import { useStoreTheme } from "@/hooks/useStoreTheme";
 import { createOrder } from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
@@ -17,6 +18,7 @@ const Checkout = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
+  useStoreTheme(store);
 
   const [address, setAddress] = useState("");
   const [phone, setPhone] = useState("");
@@ -33,6 +35,10 @@ const Checkout = () => {
     if (!user || !store) {
       toast({ title: "יש להתחבר תחילה", variant: "destructive" });
       navigate("/login");
+      return;
+    }
+    if (store.min_order && subtotal < store.min_order) {
+      toast({ title: "הזמנה מינימלית", description: `הזמנה מינימלית בחנות זו היא ₪${store.min_order}`, variant: "destructive" });
       return;
     }
     setLoading(true);

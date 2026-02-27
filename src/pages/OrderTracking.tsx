@@ -2,6 +2,7 @@ import { useParams, Link } from "react-router-dom";
 import { ArrowRight, CheckCircle, Truck, Package, Clock } from "lucide-react";
 import { useOrder, useOrderItems, useStore } from "@/hooks/useStoreData";
 import { useProduct } from "@/hooks/useStoreData";
+import { useStoreTheme } from "@/hooks/useStoreTheme";
 
 const steps = [
   { key: "received", label: "התקבלה", icon: Clock },
@@ -14,6 +15,8 @@ const OrderTracking = () => {
   const { slug, orderId } = useParams<{ slug: string; orderId: string }>();
   const { data: order, isLoading } = useOrder(orderId!);
   const { data: items } = useOrderItems(orderId!);
+  const { data: store } = useStore(slug!);
+  useStoreTheme(store);
 
   if (isLoading) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;

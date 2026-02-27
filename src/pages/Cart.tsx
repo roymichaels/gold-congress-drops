@@ -2,6 +2,7 @@ import { useParams, Link, useNavigate } from "react-router-dom";
 import { ArrowRight, Trash2, Minus, Plus } from "lucide-react";
 import { useCart } from "@/contexts/CartContext";
 import { useStore } from "@/hooks/useStoreData";
+import { useStoreTheme } from "@/hooks/useStoreTheme";
 import { Button } from "@/components/ui/button";
 
 const Cart = () => {
@@ -9,6 +10,7 @@ const Cart = () => {
   const { data: store } = useStore(slug!);
   const { getStoreItems, getStoreTotal, removeItem, updateQuantity } = useCart();
   const navigate = useNavigate();
+  useStoreTheme(store);
 
   const items = store ? getStoreItems(store.id) : [];
   const subtotal = store ? getStoreTotal(store.id) : 0;
@@ -34,7 +36,13 @@ const Cart = () => {
             {items.map(item => (
               <div key={item.productId} className="bg-surface rounded-xl p-3 flex gap-3">
                 <div className="w-16 h-16 bg-background rounded-lg overflow-hidden shrink-0">
-                  {item.image ? <img src={item.image} alt={item.name} className="w-full h-full object-cover" /> : <div className="w-full h-full flex items-center justify-center text-xs font-bold text-muted-foreground">{item.name[0]}</div>}
+                  {item.image ? (
+                    /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(item.image) ? (
+                      <video src={item.image} className="w-full h-full object-cover" muted playsInline preload="metadata" />
+                    ) : (
+                      <img src={item.image} alt={item.name} className="w-full h-full object-cover" />
+                    )
+                  ) : <div className="w-full h-full flex items-center justify-center text-xs font-bold text-muted-foreground">{item.name[0]}</div>}
                 </div>
                 <div className="flex-1 min-w-0">
                   <p className="font-bold text-sm truncate">{item.name}</p>

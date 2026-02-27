@@ -3,6 +3,7 @@ import { ArrowRight, ShoppingBag, Edit2 } from "lucide-react";
 import { useProduct, usePriceTiers, useStore, useCategories } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
+import { useStoreTheme } from "@/hooks/useStoreTheme";
 import { useState, useMemo } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -21,6 +22,7 @@ const ProductDetail = () => {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [showWizard, setShowWizard] = useState(false);
+  useStoreTheme(store);
 
   const currentTier = useMemo(() => {
     if (!tiers || tiers.length === 0) return null;

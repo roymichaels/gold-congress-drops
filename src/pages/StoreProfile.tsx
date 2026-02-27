@@ -7,6 +7,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useQueryClient } from "@tanstack/react-query";
 import { uploadImage, adminUpdateCategory } from "@/lib/adminApi";
+import { useStoreTheme } from "@/hooks/useStoreTheme";
 import ProductWizard from "@/components/ProductWizard";
 import type { Category } from "@/lib/api";
 
@@ -130,30 +131,8 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
 
   const cartItemCount = store ? getStoreItems(store.id).length : 0;
 
-  // Apply store theme — override core CSS variables so all components reflect the store brand
-  useEffect(() => {
-    if (store?.theme_config) {
-      const root = document.documentElement;
-      root.setAttribute("data-store-theme", "true");
-      // Override the core design tokens that components actually use
-      root.style.setProperty("--primary", store.theme_config.primary_color);
-      root.style.setProperty("--accent", store.theme_config.accent_color);
-      root.style.setProperty("--ring", store.theme_config.primary_color);
-      root.style.setProperty("--background", store.theme_config.background_color);
-      // Also set sidebar tokens for consistency
-      root.style.setProperty("--sidebar-primary", store.theme_config.primary_color);
-      root.style.setProperty("--sidebar-ring", store.theme_config.primary_color);
-      return () => {
-        root.removeAttribute("data-store-theme");
-        root.style.removeProperty("--primary");
-        root.style.removeProperty("--accent");
-        root.style.removeProperty("--ring");
-        root.style.removeProperty("--background");
-        root.style.removeProperty("--sidebar-primary");
-        root.style.removeProperty("--sidebar-ring");
-      };
-    }
-  }, [store]);
+  // Apply store theme
+  useStoreTheme(store);
 
   // Reset subcategory when group changes
   useEffect(() => {
@@ -577,9 +556,58 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
       )}
 
       {activeTab === "reels" && !activeGroup && (
-        <div className="py-20 text-center text-muted-foreground">
-          <Film className="w-12 h-12 mx-auto mb-3 opacity-30" />
-          <p className="text-sm">אין תוכן עדיין</p>
+        <div>
+          {content && content.length > 0 ? (
+            <div className="grid grid-cols-3 gap-0.5">
+              {content.map((item, i) => {
+                const firstMedia = item.media_urls?.[0];
+                const isVideo = firstMedia && isVideoUrl(firstMedia);
+                return (
+                  <motion.div
+                    key={item.id}
+                    initial={{ opacity: 0 }}
+                    animate={{ opacity: 1 }}
+                    transition={{ delay: i * 0.03 }}
+                  >
+                    <div className="aspect-square bg-surface overflow-hidden relative group">
+                      {firstMedia ? (
+                        isVideo ? (
+                          <video
+                            src={firstMedia}
+                            className="w-full h-full object-cover"
+                            muted
+                            playsInline
+                            preload="metadata"
+                          />
+                        ) : (
+                          <img src={firstMedia} alt="" className="w-full h-full object-cover" loading="lazy" />
+                        )
+                      ) : (
+                        <div className="w-full h-full flex items-center justify-center p-2 text-center">
+                          <span className="text-xs text-muted-foreground">{item.caption?.slice(0, 50) ?? item.title ?? "תוכן"}</span>
+                        </div>
+                      )}
+                      {isVideo && (
+                        <div className="absolute top-1 left-1">
+                          <Film className="w-4 h-4 text-white drop-shadow" />
+                        </div>
+                      )}
+                      <div className="absolute bottom-1 right-1">
+                        <span className="text-[9px] bg-black/60 text-white px-1.5 py-0.5 rounded-full">
+                          {item.type === "post" ? "פוסט" : item.type === "story" ? "סטורי" : item.type === "highlight" ? "היילייט" : "ריל"}
+                        </span>
+                      </div>
+                    </div>
+                  </motion.div>
+                );
+              })}
+            </div>
+          ) : (
+            <div className="py-20 text-center text-muted-foreground">
+              <Film className="w-12 h-12 mx-auto mb-3 opacity-30" />
+              <p className="text-sm">אין תוכן עדיין</p>
+            </div>
+          )}
         </div>
       )}
 
