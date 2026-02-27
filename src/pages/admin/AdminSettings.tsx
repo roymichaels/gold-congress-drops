@@ -42,6 +42,9 @@ const AdminSettings = () => {
   const [accentColor, setAccentColor] = useState("");
   const [bgColor, setBgColor] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [deliveryZones, setDeliveryZones] = useState<string[]>([]);
+  const [newZone, setNewZone] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
