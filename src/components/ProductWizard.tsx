@@ -5,7 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
-import { adminCreateProduct, adminUpdateProduct, adminSetPriceTiers, uploadImage } from "@/lib/adminApi";
+import { adminCreateProduct, adminUpdateProduct, adminDeleteProduct, adminSetPriceTiers, uploadImage } from "@/lib/adminApi";
 import type { Product, Category, PriceTier } from "@/lib/api";
 
 type Step = "gallery" | "details" | "pricing";
