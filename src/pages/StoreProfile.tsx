@@ -77,6 +77,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
   const [showWizard, setShowWizard] = useState(false);
   const categoryFileRef = useRef<HTMLInputElement>(null);
   const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
+  const [searchOpen, setSearchOpen] = useState(false);
+  const [searchQuery, setSearchQuery] = useState("");
+  const searchInputRef = useRef<HTMLInputElement>(null);
 
   const { groups, standalone } = useMemo(() => {
     if (!categories) return { groups: [], standalone: [] };
