@@ -1,78 +1,58 @@
-import { useState, useMemo, useEffect } from "react";
+import { useState, useMemo, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Plus } from "lucide-react";
+import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Plus, Camera } from "lucide-react";
 import { useStore, useCategories, useProducts, useStoreContent, usePriceTiers } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
+import { useQueryClient } from "@tanstack/react-query";
+import { uploadImage, adminUpdateCategory } from "@/lib/adminApi";
 import ProductWizard from "@/components/ProductWizard";
-import congressLogo1 from "@/assets/congress-logo-1.jpg";
-import congressLogo2 from "@/assets/congress-logo-2.jpg";
 import type { Category } from "@/lib/api";
 
 type Tab = "grid" | "reels" | "info";
+
+const isVideoUrl = (url: string) => /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(url);
 
 // Define category groups — parent categories that contain subcategories
 interface CategoryGroup {
   key: string;
   label: string;
-  /** Category IDs that belong to this group (subcategories) */
   categoryIds: string[];
-  /** Labels for subcategory tabs */
   subcategories: { id: string; label: string }[];
 }
 
 /**
- * Build category groups from flat category list.
- * Groups together categories that share a common parent concept.
+ * Build category groups from flat category list using group_key from DB.
  */
 const buildCategoryGroups = (categories: Category[]): {
   groups: CategoryGroup[];
   standalone: Category[];
 } => {
-  const byId = new Map(categories.map(c => [c.id, c]));
   const used = new Set<string>();
+  const groupMap = new Map<string, Category[]>();
 
-  // Define known groupings by english name patterns
-  const groupDefs: { key: string; label: string; matches: (c: Category) => boolean }[] = [
-    {
-      key: "top",
-      label: "טופ מיובא",
-      matches: c => {
-        const en = (c.name_en ?? "").toUpperCase();
-        return en.includes("TOP") && (en.includes("LARGE") || en.includes("MEDIUM") || en.includes("SMALL") || en === "TOP IMPORTED");
-      },
-    },
-    {
-      key: "boutique",
-      label: "בוטיק",
-      matches: c => {
-        const en = (c.name_en ?? "").toUpperCase();
-        return en.includes("BOUTIQUE") || en === "SMALL BOUTIQUE";
-      },
-    },
-    {
-      key: "vapes",
-      label: "וייפ",
-      matches: c => {
-        const en = (c.name_en ?? "").toUpperCase();
-        return en.includes("VAPE") || en === "CARTS" || en === "2ML VAPES";
-      },
-    },
-  ];
+  // Group categories by group_key
+  for (const cat of categories) {
+    const gk = (cat as any).group_key as string | null;
+    if (gk) {
+      if (!groupMap.has(gk)) groupMap.set(gk, []);
+      groupMap.get(gk)!.push(cat);
+    }
+  }
 
   const groups: CategoryGroup[] = [];
-
-  for (const def of groupDefs) {
-    const matched = categories.filter(c => def.matches(c));
-    if (matched.length > 1) {
+  for (const [key, cats] of groupMap) {
+    if (cats.length > 1) {
+      // Use the first category's name as group label
+      const label = cats[0].name;
       groups.push({
-        key: def.key,
-        label: def.label,
-        categoryIds: matched.map(c => c.id),
-        subcategories: matched.map(c => ({ id: c.id, label: c.name })),
+        key,
+        label,
+        categoryIds: cats.map(c => c.id),
+        subcategories: cats.map(c => ({ id: c.id, label: c.name })),
       });
-      matched.forEach(c => used.add(c.id));
+      cats.forEach(c => used.add(c.id));
     }
   }
 
@@ -90,15 +70,30 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
   const { data: content } = useStoreContent(store?.id ?? "");
   const { getStoreItems } = useCart();
   const { isStoreAdmin } = useUserRole(store?.id);
+  const queryClient = useQueryClient();
   const [activeTab, setActiveTab] = useState<Tab>("grid");
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [selectedSubCategory, setSelectedSubCategory] = useState<string | null>(null);
   const [showWizard, setShowWizard] = useState(false);
+  const categoryFileRef = useRef<HTMLInputElement>(null);
+  const [editingCategoryId, setEditingCategoryId] = useState<string | null>(null);
 
   const { groups, standalone } = useMemo(() => {
     if (!categories) return { groups: [], standalone: [] };
     return buildCategoryGroups(categories);
   }, [categories]);
+
+  // Build a map: categoryId -> first product image (fallback for categories without image_url)
+  const categoryFirstImage = useMemo(() => {
+    const map = new Map<string, string>();
+    if (!products) return map;
+    for (const p of products) {
+      if (p.category_id && !map.has(p.category_id) && p.images?.[0]) {
+        map.set(p.category_id, p.images[0]);
+      }
+    }
+    return map;
+  }, [products]);
 
   // Find active group (if any)
   const activeGroup = groups.find(g => g.key === selectedGroup);
@@ -107,12 +102,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
   const activeCategoryIds = useMemo(() => {
     if (!selectedGroup) return null; // show all
     if (activeGroup) {
-      // If a subcategory is selected within the group, filter to just that
       if (selectedSubCategory) return [selectedSubCategory];
-      // Otherwise show all subcategories of the group
       return activeGroup.categoryIds;
     }
-    // It's a standalone category id
     return [selectedGroup];
   }, [selectedGroup, activeGroup, selectedSubCategory]);
 
@@ -146,10 +138,53 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
     setSelectedSubCategory(null);
   }, [selectedGroup]);
 
-  const isCongress = slug === "congress";
-  const logoUrl = store?.logo_url ?? (isCongress ? congressLogo1 : null);
-  const storeName = store?.name ?? (isCongress ? "הקונגרס" : slug);
-  const storeBio = store?.bio ?? (isCongress ? "🌿 Premium Quality | משלוח מהיר | תשלום במזומן" : "");
+  const logoUrl = store?.logo_url ?? null;
+  const storeName = store?.name ?? slug;
+  const storeBio = store?.bio ?? "";
+
+  // Handle category image upload
+  const handleCategoryImageUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
+    if (!e.target.files?.[0] || !editingCategoryId || !store) return;
+    const file = e.target.files[0];
+    try {
+      const path = `categories/${store.id}/${editingCategoryId}-${Date.now()}.${file.name.split('.').pop()}`;
+      const url = await uploadImage("store-assets", file, path);
+      await adminUpdateCategory(editingCategoryId, { image_url: url });
+      queryClient.invalidateQueries({ queryKey: ["categories", store.id] });
+      import("sonner").then(({ toast }) => toast.success("תמונת קטגוריה עודכנה"));
+    } catch (err) {
+      import("sonner").then(({ toast }) => toast.error("שגיאה בהעלאת תמונה"));
+    }
+    setEditingCategoryId(null);
+    if (categoryFileRef.current) categoryFileRef.current.value = "";
+  };
+
+  // Render category circle image/video with fallback to first product image
+  const renderCategoryImage = (cat: Category) => {
+    const imgUrl = cat.image_url || categoryFirstImage.get(cat.id);
+    if (imgUrl) {
+      if (isVideoUrl(imgUrl)) {
+        return <video src={imgUrl} className="w-full h-full object-cover" muted autoPlay loop playsInline />;
+      }
+      return <img src={imgUrl} alt={cat.name} className="w-full h-full object-cover" />;
+    }
+    return (
+      <div className="w-full h-full bg-surface flex items-center justify-center text-xs font-bold">
+        {cat.name.slice(0, 2)}
+      </div>
+    );
+  };
+
+  // Get first image for a group (from first category in group)
+  const getGroupImage = (group: CategoryGroup) => {
+    for (const catId of group.categoryIds) {
+      const cat = categories?.find(c => c.id === catId);
+      if (cat?.image_url) return cat.image_url;
+      const productImg = categoryFirstImage.get(catId);
+      if (productImg) return productImg;
+    }
+    return null;
+  };
 
   if (storeLoading) {
     return (
@@ -161,6 +196,15 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
 
   return (
     <div className="min-h-screen bg-background pb-20">
+      {/* Hidden file input for category image upload */}
+      <input
+        ref={categoryFileRef}
+        type="file"
+        accept="image/*,video/*"
+        className="hidden"
+        onChange={handleCategoryImageUpload}
+      />
+
       {/* Top bar — Instagram style */}
       <header className="sticky top-0 z-50 glass border-b border-border/50">
         <div className="flex items-center justify-between h-12 px-4">
@@ -199,9 +243,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
         <div className="flex justify-center mb-6 pt-6">
           <div className="w-[17.5rem] h-[17.5rem] rounded-full overflow-hidden border-4 border-primary/60 shrink-0 shadow-xl p-1">
             {logoUrl ? (
-              <img src={logoUrl} alt={storeName} className="w-full h-full object-cover" />
+              <img src={logoUrl} alt={storeName} className="w-full h-full object-cover rounded-full" />
             ) : (
-              <div className="w-full h-full bg-surface flex items-center justify-center text-3xl font-bold text-muted-foreground">
+              <div className="w-full h-full bg-surface flex items-center justify-center text-3xl font-bold text-muted-foreground rounded-full">
                 {storeName?.[0]}
               </div>
             )}
@@ -226,7 +270,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
 
         <div className="mb-3">
           <p className="font-bold text-sm">{storeName}</p>
-          <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio}</p>
+          <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio || "אין תיאור"}</p>
         </div>
 
         <div className="flex gap-2 mb-4">
@@ -281,35 +325,60 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
             </button>
 
             {/* Groups (parent categories with subcategories) */}
-            {groups.map(group => (
-              <button
-                key={group.key}
-                onClick={() => setSelectedGroup(selectedGroup === group.key ? null : group.key)}
-                className={`flex flex-col items-center gap-1 shrink-0 transition-opacity ${selectedGroup === group.key ? "opacity-100" : "opacity-60"}`}
-              >
-                <div className="w-16 h-16 rounded-full bg-surface border-2 border-primary/50 flex items-center justify-center text-xs font-bold">
-                  {group.label.slice(0, 3)}
-                </div>
-                <span className="text-[10px] text-muted-foreground max-w-16 truncate">{group.label}</span>
-              </button>
-            ))}
+            {groups.map(group => {
+              const groupImg = getGroupImage(group);
+              return (
+                <button
+                  key={group.key}
+                  onClick={() => setSelectedGroup(selectedGroup === group.key ? null : group.key)}
+                  className={`flex flex-col items-center gap-1 shrink-0 transition-opacity ${selectedGroup === group.key ? "opacity-100" : "opacity-60"}`}
+                >
+                  <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/50">
+                    {groupImg ? (
+                      isVideoUrl(groupImg) ? (
+                        <video src={groupImg} className="w-full h-full object-cover" muted autoPlay loop playsInline />
+                      ) : (
+                        <img src={groupImg} alt={group.label} className="w-full h-full object-cover" />
+                      )
+                    ) : (
+                      <div className="w-full h-full bg-surface flex items-center justify-center text-xs font-bold">
+                        {group.label.slice(0, 3)}
+                      </div>
+                    )}
+                  </div>
+                  <span className="text-[10px] text-muted-foreground max-w-16 truncate">{group.label}</span>
+                </button>
+              );
+            })}
 
             {/* Standalone categories */}
             {standalone.map(cat => (
               <button
                 key={cat.id}
                 onClick={() => setSelectedGroup(selectedGroup === cat.id ? null : cat.id)}
-                className={`flex flex-col items-center gap-1 shrink-0 transition-opacity ${selectedGroup === cat.id ? "opacity-100" : "opacity-60"}`}
+                onDoubleClick={() => {
+                  if (isStoreAdmin) {
+                    setEditingCategoryId(cat.id);
+                    categoryFileRef.current?.click();
+                  }
+                }}
+                className={`flex flex-col items-center gap-1 shrink-0 transition-opacity relative ${selectedGroup === cat.id ? "opacity-100" : "opacity-60"}`}
               >
                 <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/50">
-                  {cat.image_url ? (
-                    <img src={cat.image_url} alt={cat.name} className="w-full h-full object-cover" />
-                  ) : (
-                    <div className="w-full h-full bg-surface flex items-center justify-center text-xs font-bold">
-                      {cat.name.slice(0, 2)}
-                    </div>
-                  )}
+                  {renderCategoryImage(cat)}
                 </div>
+                {isStoreAdmin && (
+                  <div
+                    className="absolute top-0 right-0 w-5 h-5 bg-primary rounded-full flex items-center justify-center cursor-pointer"
+                    onClick={(e) => {
+                      e.stopPropagation();
+                      setEditingCategoryId(cat.id);
+                      categoryFileRef.current?.click();
+                    }}
+                  >
+                    <Camera className="w-3 h-3 text-primary-foreground" />
+                  </div>
+                )}
                 <span className="text-[10px] text-muted-foreground max-w-16 truncate">{cat.name}</span>
               </button>
             ))}
@@ -320,7 +389,6 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
       {/* Tab bar — shows subcategory tabs when a group is selected, otherwise shows info/grid/reels */}
       <div className="flex border-b border-border/50">
         {activeGroup ? (
-          // Subcategory tabs for the selected group
           <>
             {activeGroup.subcategories.map(sub => (
               <button
@@ -339,7 +407,6 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
             ))}
           </>
         ) : (
-          // Default Instagram-style tabs
           <>
             <button
               onClick={() => setActiveTab("grid")}
@@ -367,39 +434,54 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
       {(activeTab === "grid" || activeGroup) && (
         <div className="grid grid-cols-3 gap-0.5">
           {filteredProducts.length > 0 ? (
-            filteredProducts.map((product, i) => (
-              <motion.div
-                key={product.id}
-                initial={{ opacity: 0 }}
-                animate={{ opacity: 1 }}
-                transition={{ delay: i * 0.03 }}
-              >
-                <Link to={`/store/${slug}/product/${product.id}`}>
-                  <div className="aspect-square bg-surface overflow-hidden relative group">
-                    {product.images?.[0] ? (
-                      <img
-                        src={product.images[0]}
-                        alt={product.name}
-                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
-                        loading="lazy"
-                      />
-                    ) : (
-                      <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center">
-                        <span className="text-xs font-bold text-foreground">{product.name}</span>
-                        {product.strain_type && (
-                          <span className="text-[10px] text-muted-foreground mt-1">
-                            {product.strain_type === "indica" ? "אינדיקה" : product.strain_type === "sativa" ? "סאטיבה" : "היברידי"}
-                          </span>
-                        )}
+            filteredProducts.map((product, i) => {
+              const firstMedia = product.images?.[0];
+              const isVideo = firstMedia && isVideoUrl(firstMedia);
+              return (
+                <motion.div
+                  key={product.id}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  transition={{ delay: i * 0.03 }}
+                >
+                  <Link to={`/store/${slug}/product/${product.id}`}>
+                    <div className="aspect-square bg-surface overflow-hidden relative group">
+                      {firstMedia ? (
+                        isVideo ? (
+                          <video
+                            src={firstMedia}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            muted
+                            autoPlay
+                            loop
+                            playsInline
+                          />
+                        ) : (
+                          <img
+                            src={firstMedia}
+                            alt={product.name}
+                            className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                            loading="lazy"
+                          />
+                        )
+                      ) : (
+                        <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center">
+                          <span className="text-xs font-bold text-foreground">{product.name}</span>
+                          {product.strain_type && (
+                            <span className="text-[10px] text-muted-foreground mt-1">
+                              {product.strain_type === "indica" ? "אינדיקה" : product.strain_type === "sativa" ? "סאטיבה" : "היברידי"}
+                            </span>
+                          )}
+                        </div>
+                      )}
+                      <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                        <span className="text-white text-xs font-bold">{product.name}</span>
                       </div>
-                    )}
-                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
-                      <span className="text-white text-xs font-bold">{product.name}</span>
                     </div>
-                  </div>
-                </Link>
-              </motion.div>
-            ))
+                  </Link>
+                </motion.div>
+              );
+            })
           ) : (
             <div className="col-span-3 py-20 text-center text-muted-foreground">
               <p className="text-sm">אין מוצרים עדיין</p>
