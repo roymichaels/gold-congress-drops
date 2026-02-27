@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ArrowLeft, Store, CreditCard, CheckCircle, Copy, Upload, Loader2 } from "lucide-react";
+import { ArrowRight, ArrowLeft, Store, CreditCard, CheckCircle, Copy, Upload, Loader2, Send } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
@@ -38,6 +38,7 @@ const Onboard = () => {
   const [proofFile, setProofFile] = useState<File | null>(null);
   const [proofPreview, setProofPreview] = useState<string | null>(null);
   const [submitting, setSubmitting] = useState(false);
+  const [submitted, setSubmitted] = useState(false);
   const [copied, setCopied] = useState(false);
 
   useEffect(() => {
@@ -83,6 +84,21 @@ const Onboard = () => {
       return data;
     },
     enabled: !!user?.id,
+  });
+
+  // Fetch platform settings for admin contact
+  const { data: platformSettings } = useQuery({
+    queryKey: ["platform_settings_onboard"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings" as any)
+        .select("key, value")
+        .in("key", ["onboard_contact_telegram", "onboard_contact_message"]);
+      if (error) throw error;
+      const settings: Record<string, string> = {};
+      (data as any[])?.forEach((s: any) => { settings[s.key] = s.value; });
+      return settings;
+    },
   });
 
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -138,8 +154,8 @@ const Onboard = () => {
       });
       if (error) throw error;
 
-      toast({ title: "הבקשה נשלחה בהצלחה!", description: "נבדוק את התשלום ונאשר בהקדם" });
-      navigate("/");
+      toast({ title: "הבקשה נשלחה בהצלחה!" });
+      setSubmitted(true);
     } catch (err: any) {
       toast({ title: "שגיאה", description: err.message, variant: "destructive" });
     } finally {
@@ -149,6 +165,45 @@ const Onboard = () => {
 
   if (authLoading) return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">טוען...</div>;
   if (!user) return null;
+
+  // Success screen after submission
+  if (submitted) {
+    const adminTelegram = platformSettings?.onboard_contact_telegram || "";
+    const adminMessage = platformSettings?.onboard_contact_message || "לאחר התשלום, שלח הודעה ליוזר הבא בטלגרם כדי לקבל אישור:";
+    return (
+      <div className="min-h-screen bg-background" dir="rtl">
+        <header className="sticky top-0 z-50 glass border-b border-border/50">
+          <div className="container flex items-center h-14 px-4">
+            <button onClick={() => navigate("/")} className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
+              <ArrowRight className="w-5 h-5" />
+              <span className="text-sm">חזרה</span>
+            </button>
+            <h1 className="text-lg font-bold font-display mr-4">פתיחת חנות</h1>
+          </div>
+        </header>
+        <div className="container px-4 py-16 max-w-md mx-auto text-center space-y-6">
+          <div className="w-20 h-20 rounded-full bg-primary/20 flex items-center justify-center mx-auto">
+            <CheckCircle className="w-10 h-10 text-primary" />
+          </div>
+          <h2 className="text-2xl font-bold text-foreground">הבקשה נשלחה!</h2>
+          <p className="text-muted-foreground">{adminMessage}</p>
+          {adminTelegram && (
+            <a
+              href={`https://t.me/${adminTelegram.replace("@", "")}`}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-2 bg-[#2AABEE] hover:bg-[#2AABEE]/80 text-white font-bold py-3 px-6 rounded-xl transition-colors text-lg"
+            >
+              <Send className="w-5 h-5" />
+              שלח הודעה ב-Telegram
+            </a>
+          )}
+          <p className="text-xs text-muted-foreground">לאחר אישור התשלום, החנות שלך תיפתח אוטומטית</p>
+          <Link to="/" className="inline-block mt-4 text-primary hover:underline text-sm">חזרה לדף הבית</Link>
+        </div>
+      </div>
+    );
+  }
 
   // If they already have a pending application
   if (existingApp && existingApp.status === "pending") {

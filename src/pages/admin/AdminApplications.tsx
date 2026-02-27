@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
@@ -49,6 +49,11 @@ const AdminApplications = () => {
   const [newNetwork, setNewNetwork] = useState("");
   const [newAddress, setNewAddress] = useState("");
 
+  // Platform settings
+  const [contactTelegram, setContactTelegram] = useState("");
+  const [contactMessage, setContactMessage] = useState("");
+  const [savingSettings, setSavingSettings] = useState(false);
+
   // Check platform admin
   const { data: isPlatformAdmin = false, isLoading: roleLoading } = useQuery({
     queryKey: ["user_role", "platform_admin", user?.id],
@@ -84,6 +89,43 @@ const AdminApplications = () => {
     },
     enabled: isPlatformAdmin,
   });
+
+  // Fetch platform settings
+  const { data: platformSettings } = useQuery({
+    queryKey: ["platform_settings"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings" as any)
+        .select("key, value");
+      if (error) throw error;
+      const settings: Record<string, string> = {};
+      (data as any[])?.forEach((s: any) => { settings[s.key] = s.value; });
+      return settings;
+    },
+    enabled: isPlatformAdmin,
+  });
+
+  // Sync platform settings to state
+  useEffect(() => {
+    if (platformSettings) {
+      setContactTelegram(platformSettings.onboard_contact_telegram || "");
+      setContactMessage(platformSettings.onboard_contact_message || "");
+    }
+  }, [platformSettings]);
+
+  const saveSettings = async () => {
+    setSavingSettings(true);
+    try {
+      await supabase.from("platform_settings" as any).upsert({ key: "onboard_contact_telegram", value: contactTelegram.trim(), updated_at: new Date().toISOString() } as any);
+      await supabase.from("platform_settings" as any).upsert({ key: "onboard_contact_message", value: contactMessage.trim(), updated_at: new Date().toISOString() } as any);
+      qc.invalidateQueries({ queryKey: ["platform_settings"] });
+      toast({ title: "הגדרות נשמרו" });
+    } catch (err: any) {
+      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+    } finally {
+      setSavingSettings(false);
+    }
+  };
 
   const handleApprove = async (app: Application) => {
     if (!confirm(`לאשר את החנות "${app.store_name}"? פעולה זו תיצור את החנות ותקצה הרשאות למשתמש.`)) return;
@@ -204,6 +246,24 @@ const AdminApplications = () => {
       </header>
 
       <div className="container px-4 py-6 max-w-2xl mx-auto space-y-8">
+        {/* Admin Contact Settings */}
+        <section>
+          <h2 className="text-lg font-bold text-foreground mb-4">📩 הגדרות יצירת קשר לאישור</h2>
+          <div className="bg-surface border border-border/50 rounded-xl p-4 space-y-3">
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1 block">יוזר טלגרם לאישור</label>
+              <Input value={contactTelegram} onChange={e => setContactTelegram(e.target.value)} placeholder="@username" className="h-10 bg-muted border-border/50 rounded-lg" dir="ltr" />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1 block">הודעה שתוצג למשתמש</label>
+              <Textarea value={contactMessage} onChange={e => setContactMessage(e.target.value)} placeholder="לאחר התשלום, שלח הודעה ליוזר הבא..." className="bg-muted border-border/50 rounded-lg min-h-[60px]" />
+            </div>
+            <Button size="sm" onClick={saveSettings} disabled={savingSettings}>
+              {savingSettings ? "שומר..." : "שמור הגדרות"}
+            </Button>
+          </div>
+        </section>
+
         {/* Crypto Payment Options Section */}
         <section>
           <div className="flex items-center justify-between mb-4">
