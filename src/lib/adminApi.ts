@@ -131,12 +131,12 @@ export const adminDeleteContent = async (id: string) => {
 export const adminUpdateStore = async (id: string, updates: Partial<{
   name: string;
   bio: string;
-  logo_url: string;
-  cover_url: string;
+  logo_url: string | null;
+  cover_url: string | null;
   theme_config: Store["theme_config"];
   contact_phone: string;
-  contact_whatsapp: string;
-  contact_telegram: string;
+  contact_whatsapp: string | null;
+  contact_telegram: string | null;
   delivery_zones: string[];
   min_order: number;
   delivery_fee: number;
