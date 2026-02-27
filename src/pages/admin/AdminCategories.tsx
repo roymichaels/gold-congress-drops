@@ -91,8 +91,14 @@ const AdminCategories = () => {
     if (!store || !name) return;
     setSaving(true);
     try {
+      let imageUrl = existingImageUrl;
+      if (imageFile) {
+        const path = `categories/${store.id}/${Date.now()}-${imageFile.name}`;
+        imageUrl = await uploadImage("store-assets", imageFile, path);
+      }
+
       if (editingId) {
-        await adminUpdateCategory(editingId, { name, name_en: nameEn || undefined, parent_id: parentId });
+        await adminUpdateCategory(editingId, { name, name_en: nameEn || undefined, parent_id: parentId, image_url: imageUrl });
         toast({ title: "הקטגוריה עודכנה" });
       } else {
         const nextSort = (categories?.length ?? 0) + 1;
@@ -102,6 +108,7 @@ const AdminCategories = () => {
           name_en: nameEn || undefined,
           sort_order: nextSort,
           parent_id: parentId ?? undefined,
+          image_url: imageUrl ?? undefined,
           group_key: parentId ? (categories?.find(c => c.id === parentId)?.group_key ?? undefined) : undefined,
         });
         toast({ title: "הקטגוריה נוצרה" });
@@ -116,6 +123,7 @@ const AdminCategories = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if (!confirm("למחוק את הקטגוריה?")) return;
     try {
       await adminDeleteCategory(id);
       queryClient.invalidateQueries({ queryKey: ["categories"] });
