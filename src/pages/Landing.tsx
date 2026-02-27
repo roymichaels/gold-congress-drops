@@ -285,16 +285,6 @@ const Landing = () => {
         </motion.div>
 
         {/* Bottom terminal text */}
-        <motion.div
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          transition={{ delay: 2 }}
-          className="absolute bottom-8 left-0 right-0 text-center"
-        >
-          <p className="text-[10px] font-mono text-muted-foreground/50 tracking-[0.2em]">
-            SYS.UNDERGROUND v2.0 • {new Date().toISOString().split("T")[0]} • NODE_ACTIVE
-          </p>
-        </motion.div>
       </section>
 
       {/* How it works section */}
