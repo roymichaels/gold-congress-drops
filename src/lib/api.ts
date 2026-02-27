@@ -27,6 +27,7 @@ export interface Category {
   name: string;
   name_en: string | null;
   image_url: string | null;
+  group_key: string | null;
   sort_order: number;
   is_active: boolean;
 }

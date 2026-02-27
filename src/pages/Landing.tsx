@@ -5,7 +5,6 @@ import { Search } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useStores } from "@/hooks/useStoreData";
 import { useAuth } from "@/contexts/AuthContext";
-import congressLogo from "@/assets/congress-logo-1.jpg";
 
 const Landing = () => {
   const { data: stores, isLoading } = useStores();
@@ -67,7 +66,7 @@ const Landing = () => {
         </motion.div>
       </section>
 
-      {/* Featured Stores */}
+      {/* Stores */}
       <section className="container px-4 pb-20">
         <h3 className="text-xl font-bold mb-6 text-foreground">
           {searchQuery ? `תוצאות חיפוש` : "חנויות מובילות"}
@@ -91,20 +90,9 @@ const Landing = () => {
               </motion.div>
             ))}
           </div>
-        ) : searchQuery ? (
-          <div className="py-12 text-center text-muted-foreground">
-            <p>לא נמצאו חנויות עבור "{searchQuery}"</p>
-          </div>
         ) : (
-          <div className="grid grid-cols-2 md:grid-cols-3 gap-4">
-            <motion.div initial={{ opacity: 0, y: 20 }} animate={{ opacity: 1, y: 0 }}>
-              <Link to="/store/congress" className="block group">
-                <div className="aspect-square bg-surface rounded-xl overflow-hidden border border-border/50 hover:border-gold/50 transition-all hover:glow-gold">
-                  <img src={congressLogo} alt="הקונגרס" className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300" />
-                </div>
-                <p className="mt-2 text-sm font-medium text-center text-gradient-gold">הקונגרס</p>
-              </Link>
-            </motion.div>
+          <div className="py-12 text-center text-muted-foreground">
+            <p>{searchQuery ? `לא נמצאו חנויות עבור "${searchQuery}"` : "אין חנויות עדיין"}</p>
           </div>
         )}
       </section>
