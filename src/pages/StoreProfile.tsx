@@ -381,20 +381,6 @@ const StoreProfile = () => {
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <span className="text-white text-xs font-bold">{product.name}</span>
                     </div>
-                    {/* Admin edit button */}
-                    {isStoreAdmin && (
-                      <button
-                        onClick={(e) => {
-                          e.preventDefault();
-                          e.stopPropagation();
-                          setEditingProduct(product);
-                          setShowWizard(true);
-                        }}
-                        className="absolute top-1.5 left-1.5 w-7 h-7 bg-black/60 rounded-full flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity z-10"
-                      >
-                        <Edit2 className="w-3.5 h-3.5 text-white" />
-                      </button>
-                    )}
                   </div>
                 </Link>
               </motion.div>
