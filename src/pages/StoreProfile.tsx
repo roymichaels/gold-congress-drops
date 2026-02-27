@@ -113,9 +113,20 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
 
   const filteredProducts = useMemo(() => {
     if (!products) return [];
-    if (!activeCategoryIds) return products;
-    return products.filter(p => p.category_id && activeCategoryIds.includes(p.category_id));
-  }, [products, activeCategoryIds]);
+    let result = products;
+    if (activeCategoryIds) {
+      result = result.filter(p => p.category_id && activeCategoryIds.includes(p.category_id));
+    }
+    if (searchQuery.trim()) {
+      const q = searchQuery.trim().toLowerCase();
+      result = result.filter(p =>
+        p.name.toLowerCase().includes(q) ||
+        (p.name_en ?? "").toLowerCase().includes(q) ||
+        (p.description ?? "").toLowerCase().includes(q)
+      );
+    }
+    return result;
+  }, [products, activeCategoryIds, searchQuery]);
 
   const cartItemCount = store ? getStoreItems(store.id).length : 0;
 
