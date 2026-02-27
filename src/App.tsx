@@ -20,6 +20,8 @@ import AdminCategories from "@/pages/admin/AdminCategories";
 import AdminOrders from "@/pages/admin/AdminOrders";
 import AdminContent from "@/pages/admin/AdminContent";
 import AdminSettings from "@/pages/admin/AdminSettings";
+import AdminApplications from "@/pages/admin/AdminApplications";
+import Onboard from "@/pages/Onboard";
 import Profile from "@/pages/Profile";
 import NotFound from "@/pages/NotFound";
 
