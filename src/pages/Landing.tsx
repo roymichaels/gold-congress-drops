@@ -142,11 +142,13 @@ const Landing = () => {
                         <span className="text-sm text-foreground">פתח חנות חדשה</span>
                       </Link>
                       {isPlatformAdmin && (
-                        <Link to="/admin/applications" onClick={() => setDropdownOpen(false)}
-                          className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30">
-                          <FileText className="w-4 h-4 text-accent" />
-                          <span className="text-sm text-foreground">ניהול בקשות</span>
-                        </Link>
+                        <>
+                          <Link to="/admin/applications" onClick={() => setDropdownOpen(false)}
+                            className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30">
+                            <Shield className="w-4 h-4 text-accent" />
+                            <span className="text-sm text-foreground">פאנל אדמין</span>
+                          </Link>
+                        </>
                       )}
                       <button onClick={async () => { setDropdownOpen(false); await signOut(); }}
                         className="flex items-center gap-3 px-4 py-3 w-full hover:bg-destructive/10 transition-colors text-destructive">
