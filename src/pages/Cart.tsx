@@ -10,6 +10,7 @@ const Cart = () => {
   const { data: store } = useStore(slug!);
   const { getStoreItems, getStoreTotal, removeItem, updateQuantity } = useCart();
   const navigate = useNavigate();
+  useStoreTheme(store);
 
   const items = store ? getStoreItems(store.id) : [];
   const subtotal = store ? getStoreTotal(store.id) : 0;

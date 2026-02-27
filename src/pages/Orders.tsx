@@ -27,6 +27,7 @@ const Orders = () => {
   const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
   const { data: store } = useStore(slug!);
+  useStoreTheme(store);
 
   // Fetch orders filtered by store AND customer
   const { data: orders, isLoading } = useQuery({

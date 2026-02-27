@@ -22,6 +22,7 @@ const ProductDetail = () => {
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [showWizard, setShowWizard] = useState(false);
+  useStoreTheme(store);
 
   const currentTier = useMemo(() => {
     if (!tiers || tiers.length === 0) return null;
