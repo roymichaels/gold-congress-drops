@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search, ChevronDown, User, LogOut, Shield } from "lucide-react";
+import { Search, ChevronDown, User, LogOut, Shield, Plus, FileText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useStores } from "@/hooks/useStoreData";
 import { useAuth } from "@/contexts/AuthContext";
@@ -125,11 +125,25 @@ const Landing = () => {
                       </Link>
                     ))}
 
-                    {isPlatformAdmin && adminStores.length === 0 && (
-                      <div className="flex items-center gap-3 px-4 py-3 border-b border-border/30">
-                        <Shield className="w-4 h-4 text-accent" />
-                        <span className="text-sm text-muted-foreground">מנהל פלטפורמה</span>
-                      </div>
+                    {/* Onboard link */}
+                    <Link
+                      to="/onboard"
+                      onClick={() => setDropdownOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30"
+                    >
+                      <Plus className="w-4 h-4 text-primary" />
+                      <span className="text-sm text-foreground">פתח חנות חדשה</span>
+                    </Link>
+
+                    {isPlatformAdmin && (
+                      <Link
+                        to="/admin/applications"
+                        onClick={() => setDropdownOpen(false)}
+                        className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30"
+                      >
+                        <FileText className="w-4 h-4 text-accent" />
+                        <span className="text-sm text-foreground">ניהול בקשות חנויות</span>
+                      </Link>
                     )}
 
                     <button
