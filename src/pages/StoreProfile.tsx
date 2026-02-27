@@ -1,9 +1,10 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Phone } from "lucide-react";
+import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Phone, Settings } from "lucide-react";
 import { useStore, useCategories, useProducts, useStoreContent } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
+import { useUserRole } from "@/hooks/useUserRole";
 import congressLogo1 from "@/assets/congress-logo-1.jpg";
 import congressLogo2 from "@/assets/congress-logo-2.jpg";
 import type { Category } from "@/lib/api";
