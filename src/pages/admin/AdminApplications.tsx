@@ -90,6 +90,42 @@ const AdminApplications = () => {
     enabled: isPlatformAdmin,
   });
 
+  // Fetch platform settings
+  const { data: platformSettings } = useQuery({
+    queryKey: ["platform_settings"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings" as any)
+        .select("key, value");
+      if (error) throw error;
+      const settings: Record<string, string> = {};
+      (data as any[])?.forEach((s: any) => { settings[s.key] = s.value; });
+      return settings;
+    },
+    enabled: isPlatformAdmin,
+  });
+
+  // Sync platform settings to state
+  useState(() => {});
+  if (platformSettings && !contactTelegram && !contactMessage) {
+    if (platformSettings.onboard_contact_telegram) setContactTelegram(platformSettings.onboard_contact_telegram);
+    if (platformSettings.onboard_contact_message) setContactMessage(platformSettings.onboard_contact_message);
+  }
+
+  const saveSettings = async () => {
+    setSavingSettings(true);
+    try {
+      await supabase.from("platform_settings" as any).upsert({ key: "onboard_contact_telegram", value: contactTelegram.trim(), updated_at: new Date().toISOString() } as any);
+      await supabase.from("platform_settings" as any).upsert({ key: "onboard_contact_message", value: contactMessage.trim(), updated_at: new Date().toISOString() } as any);
+      qc.invalidateQueries({ queryKey: ["platform_settings"] });
+      toast({ title: "הגדרות נשמרו" });
+    } catch (err: any) {
+      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+    } finally {
+      setSavingSettings(false);
+    }
+  };
+
   const handleApprove = async (app: Application) => {
     if (!confirm(`לאשר את החנות "${app.store_name}"? פעולה זו תיצור את החנות ותקצה הרשאות למשתמש.`)) return;
     setProcessing(true);
