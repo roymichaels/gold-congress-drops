@@ -285,7 +285,11 @@ const AdminProducts = () => {
             <div key={product.id} className="bg-surface rounded-xl p-3 flex gap-3 items-center">
               <div className="w-14 h-14 rounded-lg bg-background overflow-hidden shrink-0">
                 {product.images?.[0] ? (
-                  <img src={product.images[0]} alt="" className="w-full h-full object-cover" />
+                  /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(product.images[0]) ? (
+                    <video src={product.images[0]} className="w-full h-full object-cover" muted playsInline preload="metadata" />
+                  ) : (
+                    <img src={product.images[0]} alt="" className="w-full h-full object-cover" />
+                  )
                 ) : (
                   <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground font-bold">{product.name[0]}</div>
                 )}

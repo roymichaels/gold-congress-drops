@@ -532,9 +532,8 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                             src={firstMedia}
                             className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
                             muted
-                            autoPlay
-                            loop
                             playsInline
+                            preload="metadata"
                           />
                         ) : (
                           <img
