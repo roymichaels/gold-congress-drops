@@ -143,7 +143,11 @@ const AdminContent = () => {
           {content.map(item => (
             <div key={item.id} className="aspect-square bg-surface relative group overflow-hidden">
               {item.media_urls?.[0] ? (
-                <img src={item.media_urls[0]} alt="" className="w-full h-full object-cover" />
+                /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(String(item.media_urls[0])) ? (
+                  <video src={String(item.media_urls[0])} className="w-full h-full object-cover" muted playsInline preload="metadata" />
+                ) : (
+                  <img src={String(item.media_urls[0])} alt="" className="w-full h-full object-cover" />
+                )
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground p-2 text-center">
                   {item.caption?.slice(0, 50) ?? item.title ?? "תוכן"}
