@@ -67,8 +67,8 @@ const AdminSettings = () => {
       }
       await adminUpdateStore(store.id, {
         name, bio, contact_phone: contactPhone,
-        contact_whatsapp: whatsappEnabled ? contactWhatsapp : "",
-        contact_telegram: telegramEnabled ? contactTelegram : "",
+        contact_whatsapp: whatsappEnabled ? contactWhatsapp : null,
+        contact_telegram: telegramEnabled ? contactTelegram : null,
         delivery_fee: Number(deliveryFee), min_order: Number(minOrder),
         logo_url: logoUrl,
         theme_config: { primary_color: primaryColor, accent_color: accentColor, background_color: bgColor, font: "Heebo" },
