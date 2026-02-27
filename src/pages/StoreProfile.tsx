@@ -1,5 +1,5 @@
 import { useState, useMemo, useEffect } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
 import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Plus } from "lucide-react";
 import { useStore, useCategories, useProducts, useStoreContent, usePriceTiers } from "@/hooks/useStoreData";
@@ -80,8 +80,10 @@ const buildCategoryGroups = (categories: Category[]): {
   return { groups, standalone };
 };
 
-const StoreProfile = () => {
+const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
   const { slug } = useParams<{ slug: string }>();
+  const location = useLocation();
+  const isSandboxed = sandboxed || location.pathname.startsWith("/s/");
   const { data: store, isLoading: storeLoading } = useStore(slug!);
   const { data: categories } = useCategories(store?.id ?? "");
   const { data: products } = useProducts(store?.id ?? "");
@@ -162,9 +164,13 @@ const StoreProfile = () => {
       {/* Top bar — Instagram style */}
       <header className="sticky top-0 z-50 glass border-b border-border/50">
         <div className="flex items-center justify-between h-12 px-4">
-          <Link to="/" className="text-muted-foreground hover:text-foreground">
-            <ArrowRight className="w-5 h-5" />
-          </Link>
+          {isSandboxed ? (
+            <div className="w-5" />
+          ) : (
+            <Link to="/" className="text-muted-foreground hover:text-foreground">
+              <ArrowRight className="w-5 h-5" />
+            </Link>
+          )}
           <h1 className="font-bold text-lg">{storeName}</h1>
           <div className="flex gap-3 items-center">
             {isStoreAdmin && (
@@ -240,7 +246,14 @@ const StoreProfile = () => {
               הזמן עכשיו
             </Link>
           )}
-          <button className="h-9 px-4 bg-surface rounded-lg text-sm font-medium text-foreground flex items-center gap-1 hover:bg-surface-hover transition-colors">
+          <button
+            onClick={() => {
+              const sandboxUrl = `${window.location.origin}/s/${slug}`;
+              navigator.clipboard.writeText(sandboxUrl);
+              import("sonner").then(({ toast }) => toast.success("הלינק הועתק!"));
+            }}
+            className="h-9 px-4 bg-surface rounded-lg text-sm font-medium text-foreground flex items-center gap-1 hover:bg-surface-hover transition-colors"
+          >
             <Share2 className="w-4 h-4" />
             שתף
           </button>
