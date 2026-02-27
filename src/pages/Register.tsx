@@ -3,8 +3,9 @@ import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+import { usernameSchema, passwordSchema, displayNameSchema, phoneSchema, getPasswordStrength } from "@/lib/validation";
 
 const Register = () => {
   const [username, setUsername] = useState("");
@@ -12,20 +13,30 @@ const Register = () => {
   const [displayName, setDisplayName] = useState("");
   const [phone, setPhone] = useState("");
   const [loading, setLoading] = useState(false);
+  const [errors, setErrors] = useState<Record<string, string>>({});
   const { signUp } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  const strength = getPasswordStrength(password);
+
+  const validate = (): boolean => {
+    const errs: Record<string, string> = {};
+    const uRes = usernameSchema.safeParse(username);
+    if (!uRes.success) errs.username = uRes.error.errors[0].message;
+    const pRes = passwordSchema.safeParse(password);
+    if (!pRes.success) errs.password = pRes.error.errors[0].message;
+    const dRes = displayNameSchema.safeParse(displayName);
+    if (!dRes.success) errs.displayName = dRes.error.errors[0].message;
+    const phRes = phoneSchema.safeParse(phone);
+    if (!phRes.success) errs.phone = phRes.error.errors[0].message;
+    setErrors(errs);
+    return Object.keys(errs).length === 0;
+  };
+
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (username.length < 3) {
-      toast({ title: "שגיאה", description: "שם משתמש חייב להכיל לפחות 3 תווים", variant: "destructive" });
-      return;
-    }
-    if (/[^a-zA-Z0-9_.]/.test(username)) {
-      toast({ title: "שגיאה", description: "שם משתמש יכול להכיל רק אותיות באנגלית, מספרים, נקודה וקו תחתון", variant: "destructive" });
-      return;
-    }
+    if (!validate()) return;
     setLoading(true);
     try {
       const email = `${username.toLowerCase().trim()}@underground.app`;
@@ -33,7 +44,7 @@ const Register = () => {
       toast({ title: "נרשמת בהצלחה!", description: "ברוך הבא לאנדרגראונד" });
       navigate("/");
     } catch (error: any) {
-      toast({ title: "שגיאה", description: error.message?.includes("already") ? "שם משתמש כבר קיים" : error.message, variant: "destructive" });
+      toast({ title: "שגיאה", description: error.message?.includes("already") ? "שם משתמש כבר קיים" : "שגיאה בהרשמה", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -51,44 +62,80 @@ const Register = () => {
 
       <div className="flex-1 flex items-center justify-center px-4">
         <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4">
-          <h2 className="text-2xl font-bold text-center mb-8">הרשמה</h2>
-          <Input
-            placeholder="שם משתמש (באנגלית)"
-            value={username}
-            onChange={e => setUsername(e.target.value)}
-            className="h-12 bg-surface border-border/50 rounded-xl"
-            required
-            dir="ltr"
-            autoComplete="username"
-          />
-          <Input
-            placeholder="שם תצוגה (עברית/אנגלית)"
-            value={displayName}
-            onChange={e => setDisplayName(e.target.value)}
-            className="h-12 bg-surface border-border/50 rounded-xl"
-          />
-          <Input
-            placeholder="טלפון (אופציונלי)"
-            value={phone}
-            onChange={e => setPhone(e.target.value)}
-            className="h-12 bg-surface border-border/50 rounded-xl"
-            dir="ltr"
-            type="tel"
-          />
-          <Input
-            type="password"
-            placeholder="סיסמה (לפחות 6 תווים)"
-            value={password}
-            onChange={e => setPassword(e.target.value)}
-            className="h-12 bg-surface border-border/50 rounded-xl"
-            required
-            minLength={6}
-            dir="ltr"
-            autoComplete="new-password"
-          />
+          <div className="text-center mb-6">
+            <Shield className="w-10 h-10 text-primary mx-auto mb-2" />
+            <h2 className="text-2xl font-bold">הרשמה מאובטחת</h2>
+          </div>
+
+          <div>
+            <Input
+              placeholder="שם משתמש (באנגלית)"
+              value={username}
+              onChange={e => { setUsername(e.target.value); setErrors(prev => ({ ...prev, username: "" })); }}
+              className={`h-12 bg-surface border-border/50 rounded-xl ${errors.username ? "border-destructive" : ""}`}
+              required
+              dir="ltr"
+              autoComplete="username"
+              maxLength={30}
+            />
+            {errors.username && <p className="text-xs text-destructive mt-1">{errors.username}</p>}
+          </div>
+
+          <div>
+            <Input
+              placeholder="שם תצוגה (אופציונלי)"
+              value={displayName}
+              onChange={e => { setDisplayName(e.target.value); setErrors(prev => ({ ...prev, displayName: "" })); }}
+              className="h-12 bg-surface border-border/50 rounded-xl"
+              maxLength={50}
+            />
+            {errors.displayName && <p className="text-xs text-destructive mt-1">{errors.displayName}</p>}
+          </div>
+
+          <div>
+            <Input
+              placeholder="טלפון (אופציונלי)"
+              value={phone}
+              onChange={e => { setPhone(e.target.value); setErrors(prev => ({ ...prev, phone: "" })); }}
+              className="h-12 bg-surface border-border/50 rounded-xl"
+              dir="ltr"
+              type="tel"
+              maxLength={20}
+            />
+            {errors.phone && <p className="text-xs text-destructive mt-1">{errors.phone}</p>}
+          </div>
+
+          <div>
+            <Input
+              type="password"
+              placeholder="סיסמה (8+ תווים, אותיות, מספרים, סימנים)"
+              value={password}
+              onChange={e => { setPassword(e.target.value); setErrors(prev => ({ ...prev, password: "" })); }}
+              className={`h-12 bg-surface border-border/50 rounded-xl ${errors.password ? "border-destructive" : ""}`}
+              required
+              dir="ltr"
+              autoComplete="new-password"
+              maxLength={128}
+            />
+            {password && (
+              <div className="mt-2 space-y-1">
+                <div className="flex gap-1">
+                  {[0, 1, 2, 3].map(i => (
+                    <div key={i} className={`h-1 flex-1 rounded-full transition-colors ${i < strength.score ? strength.color : "bg-muted"}`} />
+                  ))}
+                </div>
+                <p className={`text-xs ${strength.score >= 3 ? "text-green-400" : strength.score >= 2 ? "text-yellow-400" : "text-destructive"}`}>
+                  חוזק סיסמה: {strength.label}
+                </p>
+              </div>
+            )}
+            {errors.password && <p className="text-xs text-destructive mt-1">{errors.password}</p>}
+          </div>
+
           <Button type="submit" className="w-full h-12 rounded-xl text-base font-bold" disabled={loading}>
-            {loading ? "נרשם..." : "צור חשבון"}
+            {loading ? "נרשם..." : "צור חשבון מאובטח"}
           </Button>
+
           <p className="text-center text-sm text-muted-foreground">
             כבר יש לך חשבון?{" "}
             <Link to="/login" className="text-primary hover:underline">התחברות</Link>

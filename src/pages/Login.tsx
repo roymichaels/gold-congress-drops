@@ -1,29 +1,49 @@
-import { useState } from "react";
+import { useState, useRef } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Lock } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
+
+const MAX_ATTEMPTS = 5;
+const LOCKOUT_MS = 60_000; // 1 minute lockout
 
 const Login = () => {
   const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
+  const attemptsRef = useRef(0);
+  const lockoutUntilRef = useRef(0);
   const { signIn } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
+
+    // Client-side rate limiting
+    if (Date.now() < lockoutUntilRef.current) {
+      const secsLeft = Math.ceil((lockoutUntilRef.current - Date.now()) / 1000);
+      toast({ title: "נחסם זמנית", description: `נסה שוב בעוד ${secsLeft} שניות`, variant: "destructive" });
+      return;
+    }
+
     setLoading(true);
     try {
-      // Username is converted to email format internally
       const email = `${username.toLowerCase().trim()}@underground.app`;
       await signIn(email, password);
+      attemptsRef.current = 0;
       navigate("/");
-    } catch (error: any) {
-      toast({ title: "שגיאה", description: "שם משתמש או סיסמה שגויים", variant: "destructive" });
+    } catch {
+      attemptsRef.current++;
+      if (attemptsRef.current >= MAX_ATTEMPTS) {
+        lockoutUntilRef.current = Date.now() + LOCKOUT_MS;
+        attemptsRef.current = 0;
+        toast({ title: "יותר מדי ניסיונות", description: "החשבון נחסם לדקה. נסה שוב מאוחר יותר.", variant: "destructive" });
+      } else {
+        toast({ title: "שגיאה", description: "שם משתמש או סיסמה שגויים", variant: "destructive" });
+      }
     } finally {
       setLoading(false);
     }
@@ -41,7 +61,10 @@ const Login = () => {
 
       <div className="flex-1 flex items-center justify-center px-4">
         <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4">
-          <h2 className="text-2xl font-bold text-center mb-8">התחברות</h2>
+          <div className="text-center mb-6">
+            <Lock className="w-10 h-10 text-primary mx-auto mb-2" />
+            <h2 className="text-2xl font-bold">התחברות מאובטחת</h2>
+          </div>
           <Input
             placeholder="שם משתמש"
             value={username}
@@ -49,6 +72,7 @@ const Login = () => {
             className="h-12 bg-surface border-border/50 rounded-xl"
             required
             autoComplete="username"
+            maxLength={30}
           />
           <Input
             type="password"
@@ -59,6 +83,7 @@ const Login = () => {
             required
             dir="ltr"
             autoComplete="current-password"
+            maxLength={128}
           />
           <Button type="submit" className="w-full h-12 rounded-xl text-base font-bold" disabled={loading}>
             {loading ? "מתחבר..." : "התחבר"}

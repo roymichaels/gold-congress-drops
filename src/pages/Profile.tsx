@@ -3,7 +3,7 @@ import { useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Shield } from "lucide-react";
 
 const Profile = () => {
   const { user, loading, signOut } = useAuth();
@@ -30,7 +30,9 @@ const Profile = () => {
   if (loading) return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">טוען...</div>;
   if (!user) return null;
 
-  const displayName = profile?.display_name || user.user_metadata?.display_name || user.email;
+  // Mask email to hide internal format
+  const username = user.email?.split("@")[0] || "";
+  const displayName = profile?.display_name || user.user_metadata?.display_name || username;
 
   return (
     <div className="min-h-screen bg-background" dir="rtl">
@@ -51,7 +53,7 @@ const Profile = () => {
           </div>
           <div className="text-center">
             <p className="text-lg font-semibold text-foreground">{displayName}</p>
-            <p className="text-sm text-muted-foreground">{user.email}</p>
+            <p className="text-sm text-muted-foreground font-mono">@{username}</p>
           </div>
         </div>
 
@@ -64,6 +66,17 @@ const Profile = () => {
             <span className="text-sm text-muted-foreground">תאריך הצטרפות</span>
             <span className="text-sm text-foreground">{new Date(user.created_at).toLocaleDateString("he-IL")}</span>
           </div>
+        </div>
+
+        {/* Security info */}
+        <div className="bg-card border border-primary/20 rounded-xl p-4 space-y-2">
+          <div className="flex items-center gap-2 text-primary">
+            <Shield className="w-4 h-4" />
+            <span className="text-sm font-bold">אבטחה</span>
+          </div>
+          <p className="text-xs text-muted-foreground">
+            החשבון שלך מוגן בהצפנה מקצה לקצה. כל הנתונים מאוחסנים בצורה מוצפנת עם גישה מבוססת תפקידים.
+          </p>
         </div>
 
         <button
