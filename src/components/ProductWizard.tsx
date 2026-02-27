@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronLeft, Image as ImageIcon, LayoutGrid, Square, Trash2, Plus, Camera } from "lucide-react";
+import { X, ChevronLeft, Image as ImageIcon, LayoutGrid, Square, Trash2, Plus, Camera, Video } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
