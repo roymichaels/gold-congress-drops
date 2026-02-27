@@ -326,15 +326,18 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
                 />
               </div>
 
-              {/* Type selector — single vs carousel */}
               <div className="px-4 py-2 flex gap-3">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Square className="w-4 h-4" />
-                  <span>תמונה בודדת</span>
+                  <span>תמונות</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Video className="w-4 h-4" />
+                  <span>סרטונים</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <LayoutGrid className="w-4 h-4" />
-                  <span>קרוסלה ({allImages.length} תמונות)</span>
+                  <span>קרוסלה ({allMedia.length})</span>
                 </div>
               </div>
             </motion.div>
