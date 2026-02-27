@@ -234,8 +234,12 @@ const Onboard = () => {
                   <Textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="ספר על החנות שלך..." className="bg-surface border-border/50 rounded-xl min-h-[80px]" />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-1 block">טלפון</label>
-                  <Input value={contactPhone} onChange={e => setContactPhone(e.target.value)} placeholder="050-0000000" className="h-12 bg-surface border-border/50 rounded-xl" dir="ltr" type="tel" />
+                  <label className="text-sm font-medium text-foreground mb-1 block">יוזר טלגרם</label>
+                  <Input value={contactTelegram} onChange={e => setContactTelegram(e.target.value)} placeholder="@username" className="h-12 bg-surface border-border/50 rounded-xl" dir="ltr" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1 block">מספר וואטסאפ</label>
+                  <Input value={contactWhatsapp} onChange={e => setContactWhatsapp(e.target.value)} placeholder="+972501234567" className="h-12 bg-surface border-border/50 rounded-xl" dir="ltr" type="tel" />
                 </div>
                 <div>
                   <label className="text-sm font-medium text-foreground mb-1 block">לוגו</label>
