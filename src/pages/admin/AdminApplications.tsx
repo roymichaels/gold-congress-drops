@@ -49,6 +49,11 @@ const AdminApplications = () => {
   const [newNetwork, setNewNetwork] = useState("");
   const [newAddress, setNewAddress] = useState("");
 
+  // Platform settings
+  const [contactTelegram, setContactTelegram] = useState("");
+  const [contactMessage, setContactMessage] = useState("");
+  const [savingSettings, setSavingSettings] = useState(false);
+
   // Check platform admin
   const { data: isPlatformAdmin = false, isLoading: roleLoading } = useQuery({
     queryKey: ["user_role", "platform_admin", user?.id],
