@@ -72,9 +72,12 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
 
   const [saving, setSaving] = useState(false);
 
-  const allImages = [
-    ...existingImages.map(url => ({ type: "existing" as const, url })),
-    ...imageFiles.map(file => ({ type: "file" as const, file, url: URL.createObjectURL(file) })),
+  const isVideo = (url: string) => /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(url);
+  const isFileVideo = (file: File) => file.type.startsWith("video/");
+
+  const allMedia = [
+    ...existingImages.map(url => ({ type: "existing" as const, url, video: isVideo(url) })),
+    ...imageFiles.map(file => ({ type: "file" as const, file, url: URL.createObjectURL(file), video: isFileVideo(file) })),
   ];
 
   const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
