@@ -130,19 +130,27 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
 
   const cartItemCount = store ? getStoreItems(store.id).length : 0;
 
-  // Apply store theme
+  // Apply store theme — override core CSS variables so all components reflect the store brand
   useEffect(() => {
     if (store?.theme_config) {
       const root = document.documentElement;
       root.setAttribute("data-store-theme", "true");
-      root.style.setProperty("--store-primary", store.theme_config.primary_color);
-      root.style.setProperty("--store-accent", store.theme_config.accent_color);
+      // Override the core design tokens that components actually use
+      root.style.setProperty("--primary", store.theme_config.primary_color);
+      root.style.setProperty("--accent", store.theme_config.accent_color);
+      root.style.setProperty("--ring", store.theme_config.primary_color);
       root.style.setProperty("--background", store.theme_config.background_color);
+      // Also set sidebar tokens for consistency
+      root.style.setProperty("--sidebar-primary", store.theme_config.primary_color);
+      root.style.setProperty("--sidebar-ring", store.theme_config.primary_color);
       return () => {
         root.removeAttribute("data-store-theme");
-        root.style.removeProperty("--store-primary");
-        root.style.removeProperty("--store-accent");
+        root.style.removeProperty("--primary");
+        root.style.removeProperty("--accent");
+        root.style.removeProperty("--ring");
         root.style.removeProperty("--background");
+        root.style.removeProperty("--sidebar-primary");
+        root.style.removeProperty("--sidebar-ring");
       };
     }
   }, [store]);
