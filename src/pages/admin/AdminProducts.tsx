@@ -291,6 +291,21 @@ const AdminProducts = () => {
               <button type="button" onClick={() => setTiers(t => [...t, { min_quantity: "", max_quantity: "", price_per_unit: "", label: "" }])}
                 className="text-primary text-sm hover:underline">+ הוסף דרגת מחיר</button>
             </div>
+
+            {/* Delete button in edit mode */}
+            {editingProduct && (
+              <button
+                type="button"
+                onClick={async () => {
+                  if (!confirm("למחוק את המוצר?")) return;
+                  await handleDelete(editingProduct.id);
+                  resetForm();
+                }}
+                className="w-full h-12 rounded-xl bg-destructive/10 text-destructive font-bold text-sm hover:bg-destructive/20 transition-colors"
+              >
+                מחק מוצר
+              </button>
+            )}
           </form>
         </div>
       )}
