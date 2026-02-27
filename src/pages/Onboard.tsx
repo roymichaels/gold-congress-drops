@@ -1,7 +1,7 @@
 import { useState, useEffect } from "react";
 import { useNavigate, Link } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ArrowRight, ArrowLeft, Store, CreditCard, CheckCircle, Copy, Upload, Loader2 } from "lucide-react";
+import { ArrowRight, ArrowLeft, Store, CreditCard, CheckCircle, Copy, Upload, Loader2, Send } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
