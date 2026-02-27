@@ -1,7 +1,7 @@
 import { useState, useMemo, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Search, ChevronDown, User, LogOut, Shield } from "lucide-react";
+import { Search, ChevronDown, User, LogOut, Shield, Plus, FileText } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { useStores } from "@/hooks/useStoreData";
 import { useAuth } from "@/contexts/AuthContext";
