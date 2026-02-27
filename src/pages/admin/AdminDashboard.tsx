@@ -1,8 +1,25 @@
 import { useParams, Link } from "react-router-dom";
-import { BarChart3, Package, ShoppingBag, FileText, Settings, Layers } from "lucide-react";
+import { Package, ShoppingBag, FileText, Settings, Layers } from "lucide-react";
+import { useStore, useProducts } from "@/hooks/useStoreData";
+import { adminGetStoreOrders } from "@/lib/adminApi";
+import { useQuery } from "@tanstack/react-query";
 
 const AdminDashboard = () => {
   const { slug } = useParams<{ slug: string }>();
+  const { data: store } = useStore(slug!);
+  const { data: products } = useProducts(store?.id ?? "");
+  const { data: orders } = useQuery({
+    queryKey: ["admin-orders", store?.id],
+    queryFn: () => adminGetStoreOrders(store!.id),
+    enabled: !!store?.id,
+  });
+
+  const todayOrders = orders?.filter(o => {
+    const today = new Date().toDateString();
+    return new Date(o.created_at).toDateString() === today;
+  }) ?? [];
+  const pendingOrders = orders?.filter(o => o.status === "received" || o.status === "preparing") ?? [];
+  const todayRevenue = todayOrders.reduce((sum, o) => sum + Number(o.total), 0);
 
   const links = [
     { to: `/store/${slug}/admin/products`, icon: Package, label: "מוצרים", desc: "ניהול מוצרים ומחירים" },
@@ -16,19 +33,17 @@ const AdminDashboard = () => {
     <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 glass border-b border-border/50 flex items-center h-12 px-4">
         <Link to={`/store/${slug}`} className="text-muted-foreground hover:text-foreground text-sm">← חזרה לחנות</Link>
-        <h1 className="flex-1 text-center font-bold">ניהול חנות</h1>
+        <h1 className="flex-1 text-center font-bold">ניהול {store?.name ?? "חנות"}</h1>
         <div className="w-16" />
       </header>
 
-      {/* Stats overview */}
       <div className="grid grid-cols-2 gap-3 p-4">
-        <div className="bg-surface rounded-xl p-4"><p className="text-2xl font-bold">0</p><p className="text-xs text-muted-foreground">הזמנות היום</p></div>
-        <div className="bg-surface rounded-xl p-4"><p className="text-2xl font-bold">₪0</p><p className="text-xs text-muted-foreground">הכנסות היום</p></div>
-        <div className="bg-surface rounded-xl p-4"><p className="text-2xl font-bold">0</p><p className="text-xs text-muted-foreground">ממתינות</p></div>
-        <div className="bg-surface rounded-xl p-4"><p className="text-2xl font-bold">0</p><p className="text-xs text-muted-foreground">מוצרים</p></div>
+        <div className="bg-surface rounded-xl p-4"><p className="text-2xl font-bold">{todayOrders.length}</p><p className="text-xs text-muted-foreground">הזמנות היום</p></div>
+        <div className="bg-surface rounded-xl p-4"><p className="text-2xl font-bold">₪{todayRevenue}</p><p className="text-xs text-muted-foreground">הכנסות היום</p></div>
+        <div className="bg-surface rounded-xl p-4"><p className="text-2xl font-bold">{pendingOrders.length}</p><p className="text-xs text-muted-foreground">ממתינות</p></div>
+        <div className="bg-surface rounded-xl p-4"><p className="text-2xl font-bold">{products?.length ?? 0}</p><p className="text-xs text-muted-foreground">מוצרים</p></div>
       </div>
 
-      {/* Navigation */}
       <div className="p-4 space-y-3">
         {links.map(link => (
           <Link key={link.to} to={link.to} className="flex items-center gap-4 bg-surface rounded-xl p-4 hover:bg-surface-hover transition-colors">

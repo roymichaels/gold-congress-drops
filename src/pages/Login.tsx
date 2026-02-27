@@ -7,7 +7,7 @@ import { ArrowRight } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 
 const Login = () => {
-  const [email, setEmail] = useState("");
+  const [username, setUsername] = useState("");
   const [password, setPassword] = useState("");
   const [loading, setLoading] = useState(false);
   const { signIn } = useAuth();
@@ -18,10 +18,12 @@ const Login = () => {
     e.preventDefault();
     setLoading(true);
     try {
+      // Username is converted to email format internally
+      const email = `${username.toLowerCase().trim()}@underground.app`;
       await signIn(email, password);
       navigate("/");
     } catch (error: any) {
-      toast({ title: "שגיאה", description: error.message, variant: "destructive" });
+      toast({ title: "שגיאה", description: "שם משתמש או סיסמה שגויים", variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -41,13 +43,12 @@ const Login = () => {
         <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4">
           <h2 className="text-2xl font-bold text-center mb-8">התחברות</h2>
           <Input
-            type="email"
-            placeholder="אימייל"
-            value={email}
-            onChange={e => setEmail(e.target.value)}
+            placeholder="שם משתמש"
+            value={username}
+            onChange={e => setUsername(e.target.value)}
             className="h-12 bg-surface border-border/50 rounded-xl"
             required
-            dir="ltr"
+            autoComplete="username"
           />
           <Input
             type="password"
@@ -57,6 +58,7 @@ const Login = () => {
             className="h-12 bg-surface border-border/50 rounded-xl"
             required
             dir="ltr"
+            autoComplete="current-password"
           />
           <Button type="submit" className="w-full h-12 rounded-xl text-base font-bold" disabled={loading}>
             {loading ? "מתחבר..." : "התחבר"}
