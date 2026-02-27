@@ -1,8 +1,9 @@
 import { useParams, Link } from "react-router-dom";
 import { ArrowRight, CheckCircle, Truck, Package, Clock } from "lucide-react";
 import { useOrder, useOrderItems, useStore } from "@/hooks/useStoreData";
-import { useProduct } from "@/hooks/useStoreData";
 import { useStoreTheme } from "@/hooks/useStoreTheme";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
 
 const steps = [
   { key: "received", label: "התקבלה", icon: Clock },
@@ -14,9 +15,22 @@ const steps = [
 const OrderTracking = () => {
   const { slug, orderId } = useParams<{ slug: string; orderId: string }>();
   const { data: order, isLoading } = useOrder(orderId!);
-  const { data: items } = useOrderItems(orderId!);
   const { data: store } = useStore(slug!);
   useStoreTheme(store);
+
+  // Fetch order items with product names
+  const { data: itemsWithProducts } = useQuery({
+    queryKey: ["order_items_with_products", orderId],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("order_items")
+        .select("*, products(name, name_en)")
+        .eq("order_id", orderId!);
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: !!orderId,
+  });
 
   if (isLoading) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
@@ -50,7 +64,6 @@ const OrderTracking = () => {
                 const Icon = step.icon;
                 return (
                   <div key={step.key} className="relative flex items-center gap-4">
-                    {/* Connector line */}
                     {i < steps.length - 1 && (
                       <div className={`absolute right-5 top-10 w-0.5 h-6 ${i < currentIdx ? "bg-primary" : "bg-border"}`} />
                     )}
@@ -78,16 +91,22 @@ const OrderTracking = () => {
         </div>
 
         <div className="bg-surface rounded-xl p-4">
-          <h3 className="font-bold text-sm mb-2">סה"כ: ₪{order.total}</h3>
-          {items && items.length > 0 && (
-            <div className="space-y-1">
-              {items.map(item => (
-                <div key={item.id} className="flex justify-between text-sm text-muted-foreground">
-                  <span>{item.tier_label} x{item.quantity}</span>
-                  <span>₪{(item.quantity * item.unit_price).toFixed(0)}</span>
+          <h3 className="font-bold text-sm mb-3">פריטים · ₪{order.total}</h3>
+          {itemsWithProducts && itemsWithProducts.length > 0 ? (
+            <div className="space-y-2">
+              {itemsWithProducts.map((item: any) => (
+                <div key={item.id} className="flex justify-between items-center text-sm">
+                  <div>
+                    <span className="text-foreground font-medium">{(item.products as any)?.name ?? "מוצר"}</span>
+                    {item.tier_label && <span className="text-muted-foreground text-xs mr-1">· {item.tier_label}</span>}
+                    <span className="text-muted-foreground text-xs mr-1">×{item.quantity}</span>
+                  </div>
+                  <span className="text-muted-foreground">₪{(item.quantity * item.unit_price).toFixed(0)}</span>
                 </div>
               ))}
             </div>
+          ) : (
+            <p className="text-sm text-muted-foreground">טוען פריטים...</p>
           )}
         </div>
       </div>

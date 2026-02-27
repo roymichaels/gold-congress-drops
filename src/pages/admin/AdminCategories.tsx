@@ -1,8 +1,8 @@
-import { useState, useMemo } from "react";
+import { useState, useMemo, useRef } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowRight, Plus, Edit2, Trash2, X, GripVertical, ChevronDown, ChevronUp, FolderOpen } from "lucide-react";
+import { ArrowRight, Plus, Edit2, Trash2, X, GripVertical, ChevronDown, ChevronUp, Image as ImageIcon } from "lucide-react";
 import { useStore, useCategories } from "@/hooks/useStoreData";
-import { adminCreateCategory, adminUpdateCategory, adminDeleteCategory } from "@/lib/adminApi";
+import { adminCreateCategory, adminUpdateCategory, adminDeleteCategory, uploadImage } from "@/lib/adminApi";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { useToast } from "@/hooks/use-toast";
@@ -25,8 +25,11 @@ const AdminCategories = () => {
   const [name, setName] = useState("");
   const [nameEn, setNameEn] = useState("");
   const [parentId, setParentId] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Organize categories into parent/child hierarchy
   const { parentCategories, childrenMap, standaloneCategories } = useMemo(() => {
@@ -65,13 +68,15 @@ const AdminCategories = () => {
     );
   }
 
-  const resetForm = () => { setName(""); setNameEn(""); setEditingId(null); setParentId(null); setShowForm(false); };
+  const resetForm = () => { setName(""); setNameEn(""); setEditingId(null); setParentId(null); setImageFile(null); setExistingImageUrl(null); setShowForm(false); };
 
   const openEdit = (cat: Category) => {
     setEditingId(cat.id);
     setName(cat.name);
     setNameEn(cat.name_en ?? "");
     setParentId((cat as any).parent_id ?? null);
+    setExistingImageUrl(cat.image_url ?? null);
+    setImageFile(null);
     setShowForm(true);
   };
 
@@ -86,8 +91,14 @@ const AdminCategories = () => {
     if (!store || !name) return;
     setSaving(true);
     try {
+      let imageUrl = existingImageUrl;
+      if (imageFile) {
+        const path = `categories/${store.id}/${Date.now()}-${imageFile.name}`;
+        imageUrl = await uploadImage("store-assets", imageFile, path);
+      }
+
       if (editingId) {
-        await adminUpdateCategory(editingId, { name, name_en: nameEn || undefined, parent_id: parentId });
+        await adminUpdateCategory(editingId, { name, name_en: nameEn || undefined, parent_id: parentId, image_url: imageUrl });
         toast({ title: "הקטגוריה עודכנה" });
       } else {
         const nextSort = (categories?.length ?? 0) + 1;
@@ -97,6 +108,7 @@ const AdminCategories = () => {
           name_en: nameEn || undefined,
           sort_order: nextSort,
           parent_id: parentId ?? undefined,
+          image_url: imageUrl ?? undefined,
           group_key: parentId ? (categories?.find(c => c.id === parentId)?.group_key ?? undefined) : undefined,
         });
         toast({ title: "הקטגוריה נוצרה" });
@@ -111,6 +123,7 @@ const AdminCategories = () => {
   };
 
   const handleDelete = async (id: string) => {
+    if (!confirm("למחוק את הקטגוריה?")) return;
     try {
       await adminDeleteCategory(id);
       queryClient.invalidateQueries({ queryKey: ["categories"] });
@@ -201,6 +214,25 @@ const AdminCategories = () => {
 
             <Input placeholder="שם הקטגוריה (עברית)" value={name} onChange={e => setName(e.target.value)} className="h-10 bg-background border-border/50 rounded-xl" required />
             <Input placeholder="שם באנגלית" value={nameEn} onChange={e => setNameEn(e.target.value)} className="h-10 bg-background border-border/50 rounded-xl" dir="ltr" />
+
+            {/* Category image upload */}
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">תמונת קטגוריה</label>
+              <label className="flex items-center gap-3 bg-background rounded-xl p-2.5 cursor-pointer hover:bg-background/80 transition-colors border border-border/50">
+                <div className="w-10 h-10 rounded-full overflow-hidden bg-surface shrink-0 flex items-center justify-center">
+                  {imageFile ? (
+                    <img src={URL.createObjectURL(imageFile)} alt="" className="w-full h-full object-cover" />
+                  ) : existingImageUrl ? (
+                    <img src={existingImageUrl} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                  )}
+                </div>
+                <span className="text-xs text-primary">{imageFile || existingImageUrl ? "החלף תמונה" : "הוסף תמונה"}</span>
+                <input ref={imageInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={e => { if (e.target.files?.[0]) setImageFile(e.target.files[0]); }} />
+              </label>
+            </div>
+
             <Button type="submit" className="w-full h-10 rounded-xl" disabled={saving || !name}>
               {saving ? "שומר..." : editingId ? "עדכן" : "צור"}
             </Button>

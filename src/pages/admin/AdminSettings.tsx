@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowRight, Save, Palette, MessageCircle } from "lucide-react";
+import { ArrowRight, Save, Palette, MessageCircle, X, Plus } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
 import { adminUpdateStore, uploadImage } from "@/lib/adminApi";
 import { Input } from "@/components/ui/input";
@@ -42,6 +42,9 @@ const AdminSettings = () => {
   const [accentColor, setAccentColor] = useState("");
   const [bgColor, setBgColor] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
+  const [coverFile, setCoverFile] = useState<File | null>(null);
+  const [deliveryZones, setDeliveryZones] = useState<string[]>([]);
+  const [newZone, setNewZone] = useState("");
   const [saving, setSaving] = useState(false);
 
   useEffect(() => {
@@ -55,6 +58,7 @@ const AdminSettings = () => {
       setTelegramEnabled(!!store.contact_telegram);
       setDeliveryFee(String(store.delivery_fee ?? 0));
       setMinOrder(String(store.min_order ?? 0));
+      setDeliveryZones(store.delivery_zones ?? []);
       setPrimaryColor(store.theme_config.primary_color);
       setAccentColor(store.theme_config.accent_color);
       setBgColor(store.theme_config.background_color);
@@ -83,12 +87,18 @@ const AdminSettings = () => {
       if (logoFile) {
         logoUrl = await uploadImage("store-assets", logoFile, `${store.id}/logo-${Date.now()}.${logoFile.name.split('.').pop()}`);
       }
+      let coverUrl = store.cover_url;
+      if (coverFile) {
+        coverUrl = await uploadImage("store-assets", coverFile, `${store.id}/cover-${Date.now()}.${coverFile.name.split('.').pop()}`);
+      }
       await adminUpdateStore(store.id, {
         name, bio, contact_phone: contactPhone,
         contact_whatsapp: whatsappEnabled ? contactWhatsapp : null,
         contact_telegram: telegramEnabled ? contactTelegram : null,
         delivery_fee: Number(deliveryFee), min_order: Number(minOrder),
+        delivery_zones: deliveryZones,
         logo_url: logoUrl,
+        cover_url: coverUrl,
         theme_config: { primary_color: primaryColor, accent_color: accentColor, background_color: bgColor, font: "Heebo" },
       });
       queryClient.invalidateQueries({ queryKey: ["store"] });
@@ -139,6 +149,24 @@ const AdminSettings = () => {
               </div>
               <span className="text-sm text-primary">החלף לוגו</span>
               <input type="file" accept="image/*" className="hidden" onChange={e => { if (e.target.files?.[0]) setLogoFile(e.target.files[0]); }} />
+            </label>
+          </div>
+
+          {/* Cover image upload */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium">תמונת כיסוי</label>
+            <label className="flex items-center gap-3 bg-surface rounded-xl p-3 cursor-pointer hover:bg-surface-hover transition-colors">
+              <div className="w-20 h-12 rounded-lg overflow-hidden bg-background shrink-0">
+                {coverFile ? (
+                  <img src={URL.createObjectURL(coverFile)} alt="" className="w-full h-full object-cover" />
+                ) : store?.cover_url ? (
+                  <img src={store.cover_url} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">ריק</div>
+                )}
+              </div>
+              <span className="text-sm text-primary">{coverFile || store?.cover_url ? "החלף כיסוי" : "הוסף כיסוי"}</span>
+              <input type="file" accept="image/*" className="hidden" onChange={e => { if (e.target.files?.[0]) setCoverFile(e.target.files[0]); }} />
             </label>
           </div>
         </section>
@@ -205,6 +233,48 @@ const AdminSettings = () => {
             <div className="flex-1">
               <label className="text-xs text-muted-foreground">הזמנה מינימלית (₪)</label>
               <Input value={minOrder} onChange={e => setMinOrder(e.target.value)} className="h-10 bg-surface border-border/50 rounded-xl mt-1" dir="ltr" type="number" />
+            </div>
+          </div>
+
+          {/* Delivery zones */}
+          <div className="space-y-2">
+            <label className="text-xs text-muted-foreground">אזורי משלוח</label>
+            <div className="flex flex-wrap gap-2">
+              {deliveryZones.map((zone, i) => (
+                <span key={i} className="flex items-center gap-1 bg-surface rounded-lg px-2.5 py-1 text-xs">
+                  {zone}
+                  <button type="button" onClick={() => setDeliveryZones(z => z.filter((_, idx) => idx !== i))} className="text-muted-foreground hover:text-destructive">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <Input
+                placeholder="הוסף אזור (לדוג׳: תל אביב)"
+                value={newZone}
+                onChange={e => setNewZone(e.target.value)}
+                className="h-9 bg-surface border-border/50 rounded-lg text-sm flex-1"
+                onKeyDown={e => {
+                  if (e.key === "Enter" && newZone.trim()) {
+                    e.preventDefault();
+                    setDeliveryZones(z => [...z, newZone.trim()]);
+                    setNewZone("");
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (newZone.trim()) {
+                    setDeliveryZones(z => [...z, newZone.trim()]);
+                    setNewZone("");
+                  }
+                }}
+                className="h-9 px-3 bg-primary/10 text-primary rounded-lg text-sm hover:bg-primary/20"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
             </div>
           </div>
         </section>
