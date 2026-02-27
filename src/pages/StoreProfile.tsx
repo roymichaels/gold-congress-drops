@@ -216,19 +216,28 @@ const StoreProfile = () => {
         </div>
 
         <div className="flex gap-2 mb-4">
-          <Link
-            to={`/store/${slug}/cart`}
-            className="flex-1 h-9 bg-primary text-primary-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-primary/90 transition-colors"
-          >
-            <ShoppingBag className="w-4 h-4 ml-1" />
-            הזמן עכשיו
-          </Link>
+          {isStoreAdmin ? (
+            <Link
+              to={`/store/${slug}/admin`}
+              className="flex-1 h-9 bg-surface text-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-surface-hover transition-colors border border-border/50"
+            >
+              ערוך חנות
+            </Link>
+          ) : (
+            <Link
+              to={`/store/${slug}/cart`}
+              className="flex-1 h-9 bg-primary text-primary-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-primary/90 transition-colors"
+            >
+              <ShoppingBag className="w-4 h-4 ml-1" />
+              הזמן עכשיו
+            </Link>
+          )}
           <button className="h-9 px-4 bg-surface rounded-lg text-sm font-medium text-foreground flex items-center gap-1 hover:bg-surface-hover transition-colors">
             <Share2 className="w-4 h-4" />
             שתף
           </button>
           {store?.contact_phone && (
-            <a href={`tel:${store.contact_phone}`} className="h-9 px-3 bg-surface rounded-lg flex items-center hover:bg-surface-hover transition-colors">
+            <a href={`https://wa.me/${store.contact_phone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="h-9 px-3 bg-[hsl(142_70%_45%)] text-white rounded-lg flex items-center hover:opacity-90 transition-opacity">
               <Phone className="w-4 h-4" />
             </a>
           )}
