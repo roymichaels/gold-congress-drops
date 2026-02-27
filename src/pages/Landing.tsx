@@ -123,18 +123,11 @@ const Landing = () => {
                         </div>
                       </Link>
                       {adminStores.map(store => (
-                        <div key={store.id} className="border-b border-border/30">
-                          <Link to={`/store/${store.slug}`} onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors">
-                            <Store className="w-4 h-4 text-primary" />
-                            <span className="text-sm text-foreground">{store.name}</span>
-                          </Link>
-                          <Link to={`/store/${store.slug}/admin`} onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-3 px-4 py-2 hover:bg-secondary/50 transition-colors">
-                            <Shield className="w-4 h-4 text-accent" />
-                            <span className="text-xs text-muted-foreground">ניהול חנות</span>
-                          </Link>
-                        </div>
+                        <Link key={store.id} to={`/store/${store.slug}`} onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30">
+                          <Store className="w-4 h-4 text-primary" />
+                          <span className="text-sm text-foreground">{store.name}</span>
+                        </Link>
                       ))}
                       <Link to="/onboard" onClick={() => setDropdownOpen(false)}
                         className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30">
