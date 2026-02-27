@@ -86,6 +86,21 @@ const Onboard = () => {
     enabled: !!user?.id,
   });
 
+  // Fetch platform settings for admin contact
+  const { data: platformSettings } = useQuery({
+    queryKey: ["platform_settings_onboard"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("platform_settings" as any)
+        .select("key, value")
+        .in("key", ["onboard_contact_telegram", "onboard_contact_message"]);
+      if (error) throw error;
+      const settings: Record<string, string> = {};
+      (data as any[])?.forEach((s: any) => { settings[s.key] = s.value; });
+      return settings;
+    },
+  });
+
   const handleLogoChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const file = e.target.files?.[0];
     if (file) {
