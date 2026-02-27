@@ -3,6 +3,7 @@ import { ArrowRight, ShoppingBag, Edit2 } from "lucide-react";
 import { useProduct, usePriceTiers, useStore, useCategories } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
+import { useStoreTheme } from "@/hooks/useStoreTheme";
 import { useState, useMemo } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
