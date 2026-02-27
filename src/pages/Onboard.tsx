@@ -136,8 +136,8 @@ const Onboard = () => {
     }
   };
 
-  const canProceedStep0 = storeName.trim().length >= 2 && slug.trim().length >= 2;
-  const canProceedStep1 = selectedOption && txHash.trim().length >= 5;
+  const canProceedStep0 = isPlatformAdmin || (storeName.trim().length >= 2 && slug.trim().length >= 2);
+  const canProceedStep1 = isPlatformAdmin || (selectedOption && txHash.trim().length >= 5);
 
   const handleSubmit = async () => {
     if (!user || !selectedOption) return;
