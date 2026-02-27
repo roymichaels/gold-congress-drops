@@ -430,7 +430,7 @@ const AdminApplications = () => {
                 <DetailRow icon={Hash} label="Slug" value={selectedApp.slug} mono />
                 {selectedApp.bio && <DetailRow icon={MessageSquare} label="תיאור" value={selectedApp.bio} />}
                 {selectedApp.contact_phone && <DetailRow icon={ExternalLink} label="וואטסאפ" value={selectedApp.contact_phone} mono />}
-                {(selectedApp as any).contact_telegram && <DetailRow icon={MessageSquare} label="טלגרם" value={(selectedApp as any).contact_telegram} mono />}
+                {selectedApp.contact_telegram && <DetailRow icon={MessageSquare} label="טלגרם" value={selectedApp.contact_telegram} mono />}
                 <DetailRow icon={Clock} label="תאריך הגשה" value={
                   new Date(selectedApp.created_at).toLocaleDateString("he-IL") + " • " +
                   new Date(selectedApp.created_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })
