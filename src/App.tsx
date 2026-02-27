@@ -37,6 +37,7 @@ const App = () => (
               <Route path="/login" element={<Login />} />
               <Route path="/register" element={<Register />} />
               <Route path="/store/:slug" element={<StoreProfile />} />
+              <Route path="/s/:slug" element={<StoreProfile sandboxed />} />
               <Route path="/store/:slug/product/:productId" element={<ProductDetail />} />
               <Route path="/store/:slug/cart" element={<Cart />} />
               <Route path="/store/:slug/checkout" element={<Checkout />} />
