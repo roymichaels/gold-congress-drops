@@ -241,7 +241,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
       <section className="px-4 pt-4">
         {/* Big centered profile picture */}
         <div className="flex justify-center mb-6 pt-6">
-          <div className="w-[17.5rem] h-[17.5rem] rounded-full overflow-hidden border-4 border-primary/60 shrink-0 shadow-xl p-1">
+          <div className="w-32 h-32 sm:w-44 sm:h-44 md:w-56 md:h-56 lg:w-[17.5rem] lg:h-[17.5rem] rounded-full overflow-hidden border-4 border-primary/60 shrink-0 shadow-xl p-1">
             {logoUrl ? (
               <img src={logoUrl} alt={storeName} className="w-full h-full object-cover rounded-full" />
             ) : (
