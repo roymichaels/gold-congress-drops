@@ -68,6 +68,33 @@ export type Database = {
           },
         ]
       }
+      crypto_payment_options: {
+        Row: {
+          coin_name: string
+          created_at: string
+          id: string
+          is_active: boolean
+          network: string
+          wallet_address: string
+        }
+        Insert: {
+          coin_name: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          network: string
+          wallet_address: string
+        }
+        Update: {
+          coin_name?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          network?: string
+          wallet_address?: string
+        }
+        Relationships: []
+      }
       order_items: {
         Row: {
           created_at: string
@@ -282,6 +309,65 @@ export type Database = {
         }
         Relationships: []
       }
+      store_applications: {
+        Row: {
+          admin_notes: string | null
+          bio: string | null
+          contact_phone: string | null
+          created_at: string
+          id: string
+          logo_url: string | null
+          payment_option_id: string | null
+          payment_proof_url: string | null
+          payment_tx_hash: string | null
+          slug: string
+          status: Database["public"]["Enums"]["application_status"]
+          store_name: string
+          updated_at: string
+          user_id: string
+        }
+        Insert: {
+          admin_notes?: string | null
+          bio?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          payment_option_id?: string | null
+          payment_proof_url?: string | null
+          payment_tx_hash?: string | null
+          slug: string
+          status?: Database["public"]["Enums"]["application_status"]
+          store_name: string
+          updated_at?: string
+          user_id: string
+        }
+        Update: {
+          admin_notes?: string | null
+          bio?: string | null
+          contact_phone?: string | null
+          created_at?: string
+          id?: string
+          logo_url?: string | null
+          payment_option_id?: string | null
+          payment_proof_url?: string | null
+          payment_tx_hash?: string | null
+          slug?: string
+          status?: Database["public"]["Enums"]["application_status"]
+          store_name?: string
+          updated_at?: string
+          user_id?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_applications_payment_option_id_fkey"
+            columns: ["payment_option_id"]
+            isOneToOne: false
+            referencedRelation: "crypto_payment_options"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       store_content: {
         Row: {
           caption: string | null
@@ -438,6 +524,7 @@ export type Database = {
     }
     Enums: {
       app_role: "admin" | "moderator" | "user"
+      application_status: "pending" | "approved" | "rejected"
       content_type: "post" | "story" | "highlight" | "reel"
       order_status:
         | "received"
@@ -574,6 +661,7 @@ export const Constants = {
   public: {
     Enums: {
       app_role: ["admin", "moderator", "user"],
+      application_status: ["pending", "approved", "rejected"],
       content_type: ["post", "story", "highlight", "reel"],
       order_status: [
         "received",
