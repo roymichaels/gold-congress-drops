@@ -7,6 +7,7 @@ import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useQueryClient } from "@tanstack/react-query";
 import { uploadImage, adminUpdateCategory } from "@/lib/adminApi";
+import { useStoreTheme } from "@/hooks/useStoreTheme";
 import ProductWizard from "@/components/ProductWizard";
 import type { Category } from "@/lib/api";
 
