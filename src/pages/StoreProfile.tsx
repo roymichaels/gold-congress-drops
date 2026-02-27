@@ -1,0 +1,303 @@
+import { useState, useMemo, useEffect } from "react";
+import { useParams, Link } from "react-router-dom";
+import { motion } from "framer-motion";
+import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Phone } from "lucide-react";
+import { useStore, useCategories, useProducts, useStoreContent } from "@/hooks/useStoreData";
+import { useCart } from "@/contexts/CartContext";
+import congressLogo1 from "@/assets/congress-logo-1.jpg";
+import congressLogo2 from "@/assets/congress-logo-2.jpg";
+
+type Tab = "grid" | "reels" | "info";
+
+const StoreProfile = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const { data: store, isLoading: storeLoading } = useStore(slug!);
+  const { data: categories } = useCategories(store?.id ?? "");
+  const { data: products } = useProducts(store?.id ?? "");
+  const { data: content } = useStoreContent(store?.id ?? "");
+  const { getStoreItems } = useCart();
+  const [activeTab, setActiveTab] = useState<Tab>("grid");
+  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+
+  const filteredProducts = useMemo(() => {
+    if (!products) return [];
+    if (!selectedCategory) return products;
+    return products.filter(p => p.category_id === selectedCategory);
+  }, [products, selectedCategory]);
+
+  const cartItemCount = store ? getStoreItems(store.id).length : 0;
+
+  // Apply store theme
+  useEffect(() => {
+    if (store?.theme_config) {
+      const root = document.documentElement;
+      root.setAttribute("data-store-theme", "true");
+      root.style.setProperty("--store-primary", store.theme_config.primary_color);
+      root.style.setProperty("--store-accent", store.theme_config.accent_color);
+      root.style.setProperty("--background", store.theme_config.background_color);
+      return () => {
+        root.removeAttribute("data-store-theme");
+        root.style.removeProperty("--store-primary");
+        root.style.removeProperty("--store-accent");
+        root.style.removeProperty("--background");
+      };
+    }
+  }, [store]);
+
+  const isCongress = slug === "congress";
+  const logoUrl = store?.logo_url ?? (isCongress ? congressLogo1 : null);
+  const storeName = store?.name ?? (isCongress ? "הקונגרס" : slug);
+  const storeBio = store?.bio ?? (isCongress ? "🌿 Premium Quality | משלוח מהיר | תשלום במזומן" : "");
+
+  if (storeLoading) {
+    return (
+      <div className="min-h-screen bg-background flex items-center justify-center">
+        <div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" />
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-20">
+      {/* Top bar — Instagram style */}
+      <header className="sticky top-0 z-50 glass border-b border-border/50">
+        <div className="flex items-center justify-between h-12 px-4">
+          <Link to="/" className="text-muted-foreground hover:text-foreground">
+            <ArrowRight className="w-5 h-5" />
+          </Link>
+          <h1 className="font-bold text-lg">{storeName}</h1>
+          <div className="flex gap-3">
+            {cartItemCount > 0 && (
+              <Link to={`/store/${slug}/cart`} className="relative text-foreground">
+                <ShoppingBag className="w-5 h-5" />
+                <span className="absolute -top-1 -left-1 w-4 h-4 bg-primary rounded-full text-[10px] flex items-center justify-center text-primary-foreground font-bold">
+                  {cartItemCount}
+                </span>
+              </Link>
+            )}
+          </div>
+        </div>
+      </header>
+
+      {/* Profile header — Instagram style */}
+      <section className="px-4 pt-4">
+        <div className="flex items-center gap-4 mb-4">
+          {/* Avatar */}
+          <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-primary/50 shrink-0">
+            {logoUrl ? (
+              <img src={logoUrl} alt={storeName} className="w-full h-full object-cover" />
+            ) : (
+              <div className="w-full h-full bg-surface flex items-center justify-center text-2xl font-bold text-muted-foreground">
+                {storeName?.[0]}
+              </div>
+            )}
+          </div>
+
+          {/* Stats */}
+          <div className="flex-1 flex justify-around text-center">
+            <div>
+              <p className="font-bold text-lg">{products?.length ?? 0}</p>
+              <p className="text-xs text-muted-foreground">מוצרים</p>
+            </div>
+            <div>
+              <p className="font-bold text-lg">{categories?.length ?? 0}</p>
+              <p className="text-xs text-muted-foreground">קטגוריות</p>
+            </div>
+            <div>
+              <p className="font-bold text-lg">{content?.length ?? 0}</p>
+              <p className="text-xs text-muted-foreground">פוסטים</p>
+            </div>
+          </div>
+        </div>
+
+        {/* Name & Bio */}
+        <div className="mb-3">
+          <p className="font-bold text-sm">{storeName}</p>
+          <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio}</p>
+        </div>
+
+        {/* Action buttons — Instagram style */}
+        <div className="flex gap-2 mb-4">
+          <Link
+            to={`/store/${slug}/cart`}
+            className="flex-1 h-9 bg-primary text-primary-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-primary/90 transition-colors"
+          >
+            <ShoppingBag className="w-4 h-4 ml-1" />
+            הזמן עכשיו
+          </Link>
+          <button className="h-9 px-4 bg-surface rounded-lg text-sm font-medium text-foreground flex items-center gap-1 hover:bg-surface-hover transition-colors">
+            <Share2 className="w-4 h-4" />
+            שתף
+          </button>
+          {store?.contact_phone && (
+            <a href={`tel:${store.contact_phone}`} className="h-9 px-3 bg-surface rounded-lg flex items-center hover:bg-surface-hover transition-colors">
+              <Phone className="w-4 h-4" />
+            </a>
+          )}
+        </div>
+      </section>
+
+      {/* Category highlights — Instagram stories style */}
+      {categories && categories.length > 0 && (
+        <section className="px-4 mb-4">
+          <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+            <button
+              onClick={() => setSelectedCategory(null)}
+              className={`flex flex-col items-center gap-1 shrink-0 ${!selectedCategory ? "opacity-100" : "opacity-60"}`}
+            >
+              <div className="w-16 h-16 rounded-full bg-surface border-2 border-primary/50 flex items-center justify-center text-xs font-bold">
+                הכל
+              </div>
+              <span className="text-[10px] text-muted-foreground">הכל</span>
+            </button>
+            {categories.map(cat => (
+              <button
+                key={cat.id}
+                onClick={() => setSelectedCategory(cat.id === selectedCategory ? null : cat.id)}
+                className={`flex flex-col items-center gap-1 shrink-0 ${selectedCategory === cat.id ? "opacity-100" : "opacity-60"}`}
+              >
+                <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/50">
+                  {cat.image_url ? (
+                    <img src={cat.image_url} alt={cat.name} className="w-full h-full object-cover" />
+                  ) : (
+                    <div className="w-full h-full bg-surface flex items-center justify-center text-xs font-bold">
+                      {cat.name.slice(0, 2)}
+                    </div>
+                  )}
+                </div>
+                <span className="text-[10px] text-muted-foreground max-w-16 truncate">{cat.name}</span>
+              </button>
+            ))}
+          </div>
+        </section>
+      )}
+
+      {/* Tab bar — Instagram style */}
+      <div className="flex border-b border-border/50">
+        <button
+          onClick={() => setActiveTab("grid")}
+          className={`flex-1 py-3 flex justify-center border-b-2 transition-colors ${activeTab === "grid" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
+        >
+          <Grid3X3 className="w-5 h-5" />
+        </button>
+        <button
+          onClick={() => setActiveTab("reels")}
+          className={`flex-1 py-3 flex justify-center border-b-2 transition-colors ${activeTab === "reels" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
+        >
+          <Film className="w-5 h-5" />
+        </button>
+        <button
+          onClick={() => setActiveTab("info")}
+          className={`flex-1 py-3 flex justify-center border-b-2 transition-colors ${activeTab === "info" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
+        >
+          <Info className="w-5 h-5" />
+        </button>
+      </div>
+
+      {/* Content */}
+      {activeTab === "grid" && (
+        <div className="grid grid-cols-3 gap-0.5">
+          {filteredProducts.length > 0 ? (
+            filteredProducts.map((product, i) => (
+              <motion.div
+                key={product.id}
+                initial={{ opacity: 0 }}
+                animate={{ opacity: 1 }}
+                transition={{ delay: i * 0.03 }}
+              >
+                <Link to={`/store/${slug}/product/${product.id}`}>
+                  <div className="aspect-square bg-surface overflow-hidden relative group">
+                    {product.images?.[0] ? (
+                      <img
+                        src={product.images[0]}
+                        alt={product.name}
+                        className="w-full h-full object-cover group-hover:scale-105 transition-transform duration-300"
+                        loading="lazy"
+                      />
+                    ) : (
+                      <div className="w-full h-full flex flex-col items-center justify-center p-2 text-center">
+                        <span className="text-xs font-bold text-foreground">{product.name}</span>
+                        {product.strain_type && (
+                          <span className="text-[10px] text-muted-foreground mt-1">
+                            {product.strain_type === "indica" ? "אינדיקה" : product.strain_type === "sativa" ? "סאטיבה" : "היברידי"}
+                          </span>
+                        )}
+                      </div>
+                    )}
+                    {/* Hover overlay */}
+                    <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
+                      <span className="text-white text-xs font-bold">{product.name}</span>
+                    </div>
+                  </div>
+                </Link>
+              </motion.div>
+            ))
+          ) : (
+            <div className="col-span-3 py-20 text-center text-muted-foreground">
+              <p className="text-sm">אין מוצרים עדיין</p>
+              <p className="text-xs mt-1">המנהל יוסיף מוצרים בקרוב</p>
+            </div>
+          )}
+        </div>
+      )}
+
+      {activeTab === "reels" && (
+        <div className="py-20 text-center text-muted-foreground">
+          <Film className="w-12 h-12 mx-auto mb-3 opacity-30" />
+          <p className="text-sm">אין תוכן עדיין</p>
+        </div>
+      )}
+
+      {activeTab === "info" && (
+        <div className="p-4 space-y-4">
+          <div className="bg-surface rounded-xl p-4">
+            <h3 className="font-bold mb-2">אודות</h3>
+            <p className="text-sm text-muted-foreground">{storeBio || "אין תיאור"}</p>
+          </div>
+          {store?.contact_phone && (
+            <div className="bg-surface rounded-xl p-4">
+              <h3 className="font-bold mb-2">יצירת קשר</h3>
+              <a href={`tel:${store.contact_phone}`} className="text-sm text-primary">{store.contact_phone}</a>
+            </div>
+          )}
+          {store?.delivery_fee !== undefined && (
+            <div className="bg-surface rounded-xl p-4">
+              <h3 className="font-bold mb-2">משלוח</h3>
+              <p className="text-sm text-muted-foreground">דמי משלוח: ₪{store.delivery_fee}</p>
+              {store.min_order > 0 && <p className="text-sm text-muted-foreground">הזמנה מינימלית: ₪{store.min_order}</p>}
+            </div>
+          )}
+        </div>
+      )}
+
+      {/* Bottom nav */}
+      <nav className="fixed bottom-0 inset-x-0 z-50 glass border-t border-border/50">
+        <div className="flex items-center justify-around h-14 max-w-md mx-auto">
+          <Link to="/" className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
+            <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
+            <span className="text-[10px]">בית</span>
+          </Link>
+          <Link to={`/store/${slug}`} className="flex flex-col items-center gap-0.5 text-primary">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
+            <span className="text-[10px]">חנות</span>
+          </Link>
+          <Link to={`/store/${slug}/cart`} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground relative">
+            <ShoppingBag className="w-6 h-6" />
+            {cartItemCount > 0 && (
+              <span className="absolute -top-1 right-2 w-4 h-4 bg-primary rounded-full text-[10px] flex items-center justify-center text-primary-foreground font-bold">
+                {cartItemCount}
+              </span>
+            )}
+            <span className="text-[10px]">עגלה</span>
+          </Link>
+          <Link to={`/store/${slug}/orders`} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
+            <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
+            <span className="text-[10px]">הזמנות</span>
+          </Link>
+        </div>
+      </nav>
+    </div>
+  );
+};
+
+export default StoreProfile;
