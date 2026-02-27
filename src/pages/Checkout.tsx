@@ -35,6 +35,10 @@ const Checkout = () => {
       navigate("/login");
       return;
     }
+    if (store.min_order && subtotal < store.min_order) {
+      toast({ title: "הזמנה מינימלית", description: `הזמנה מינימלית בחנות זו היא ₪${store.min_order}`, variant: "destructive" });
+      return;
+    }
     setLoading(true);
     try {
       const order = await createOrder(
