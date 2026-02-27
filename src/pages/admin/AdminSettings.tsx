@@ -58,6 +58,7 @@ const AdminSettings = () => {
       setTelegramEnabled(!!store.contact_telegram);
       setDeliveryFee(String(store.delivery_fee ?? 0));
       setMinOrder(String(store.min_order ?? 0));
+      setDeliveryZones(store.delivery_zones ?? []);
       setPrimaryColor(store.theme_config.primary_color);
       setAccentColor(store.theme_config.accent_color);
       setBgColor(store.theme_config.background_color);
