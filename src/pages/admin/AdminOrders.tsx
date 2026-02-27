@@ -1,10 +1,12 @@
 import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
 import { ArrowRight, Clock, Package, Truck, CheckCircle, XCircle } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
 import { adminGetStoreOrders, adminUpdateOrderStatus } from "@/lib/adminApi";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
+import { useUserRole } from "@/hooks/useUserRole";
+import { useAuth } from "@/contexts/AuthContext";
 import type { Order } from "@/lib/api";
 
 const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
@@ -19,7 +21,7 @@ const statusFlow: Order["status"][] = ["received", "preparing", "en_route", "del
 
 const AdminOrders = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: store } = useStore(slug!);
+  const { data: store, isLoading: storeLoading } = useStore(slug!);
   const { data: orders, isLoading } = useQuery({
     queryKey: ["admin-orders", store?.id],
     queryFn: () => adminGetStoreOrders(store!.id),
@@ -27,8 +29,23 @@ const AdminOrders = () => {
   });
   const queryClient = useQueryClient();
   const { toast } = useToast();
+  const { user, loading: authLoading } = useAuth();
+  const { isStoreAdmin, isPlatformAdmin } = useUserRole(store?.id);
   const [filter, setFilter] = useState<string>("all");
-  const [selectedOrder, setSelectedOrder] = useState<Order | null>(null);
+
+  // Auth guard
+  if (authLoading || storeLoading) {
+    return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isStoreAdmin && !isPlatformAdmin) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-muted-foreground">
+        <p>אין לך הרשאה לצפות בדף זה</p>
+        <Link to={`/store/${slug}`} className="text-primary hover:underline">חזרה לחנות</Link>
+      </div>
+    );
+  }
 
   const filteredOrders = orders?.filter(o => filter === "all" || o.status === filter) ?? [];
 

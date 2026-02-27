@@ -8,6 +8,9 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUserRole } from "@/hooks/useUserRole";
+import { useAuth } from "@/contexts/AuthContext";
+import { Navigate } from "react-router-dom";
 import type { Product } from "@/lib/api";
 
 const strainOptions = [
@@ -23,16 +26,26 @@ interface PriceTierForm {
   label: string;
 }
 
+const defaultTiers: PriceTierForm[] = [
+  { min_quantity: "1", max_quantity: "4", price_per_unit: "", label: "1-4 גרם" },
+  { min_quantity: "5", max_quantity: "9", price_per_unit: "", label: "5-9 גרם" },
+  { min_quantity: "10", max_quantity: "24", price_per_unit: "", label: "10-24 גרם" },
+  { min_quantity: "25", max_quantity: "", price_per_unit: "", label: "25+ גרם" },
+];
+
 const AdminProducts = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: store } = useStore(slug!);
+  const { data: store, isLoading: storeLoading } = useStore(slug!);
   const { data: products, isLoading } = useProducts(store?.id ?? "");
   const { data: categories } = useCategories(store?.id ?? "");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user, loading: authLoading } = useAuth();
+  const { isStoreAdmin, isPlatformAdmin } = useUserRole(store?.id);
 
   const [showForm, setShowForm] = useState(false);
   const [editingProduct, setEditingProduct] = useState<Product | null>(null);
+  const [editingProductId, setEditingProductId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [nameEn, setNameEn] = useState("");
   const [description, setDescription] = useState("");
@@ -40,29 +53,49 @@ const AdminProducts = () => {
   const [categoryId, setCategoryId] = useState("");
   const [imageFiles, setImageFiles] = useState<File[]>([]);
   const [existingImages, setExistingImages] = useState<string[]>([]);
-  const [tiers, setTiers] = useState<PriceTierForm[]>([
-    { min_quantity: "1", max_quantity: "4", price_per_unit: "", label: "1-4 גרם" },
-    { min_quantity: "5", max_quantity: "9", price_per_unit: "", label: "5-9 גרם" },
-    { min_quantity: "10", max_quantity: "24", price_per_unit: "", label: "10-24 גרם" },
-    { min_quantity: "25", max_quantity: "", price_per_unit: "", label: "25+ גרם" },
-  ]);
+  const [tiers, setTiers] = useState<PriceTierForm[]>([...defaultTiers]);
   const [saving, setSaving] = useState(false);
+
+  // Load price tiers when editing a product
+  const { data: editTiers } = usePriceTiers(editingProductId ?? "");
+
+  useEffect(() => {
+    if (editTiers && editTiers.length > 0 && editingProductId) {
+      setTiers(editTiers.map(t => ({
+        min_quantity: String(t.min_quantity),
+        max_quantity: t.max_quantity ? String(t.max_quantity) : "",
+        price_per_unit: String(t.price_per_unit),
+        label: t.label ?? "",
+      })));
+    }
+  }, [editTiers, editingProductId]);
+
+  // Auth guard
+  if (authLoading || storeLoading) {
+    return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isStoreAdmin && !isPlatformAdmin) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-muted-foreground">
+        <p>אין לך הרשאה לצפות בדף זה</p>
+        <Link to={`/store/${slug}`} className="text-primary hover:underline">חזרה לחנות</Link>
+      </div>
+    );
+  }
 
   const resetForm = () => {
     setName(""); setNameEn(""); setDescription(""); setStrainType(""); setCategoryId("");
     setImageFiles([]); setExistingImages([]);
-    setTiers([
-      { min_quantity: "1", max_quantity: "4", price_per_unit: "", label: "1-4 גרם" },
-      { min_quantity: "5", max_quantity: "9", price_per_unit: "", label: "5-9 גרם" },
-      { min_quantity: "10", max_quantity: "24", price_per_unit: "", label: "10-24 גרם" },
-      { min_quantity: "25", max_quantity: "", price_per_unit: "", label: "25+ גרם" },
-    ]);
+    setTiers([...defaultTiers]);
     setEditingProduct(null);
+    setEditingProductId(null);
     setShowForm(false);
   };
 
   const openEdit = (product: Product) => {
     setEditingProduct(product);
+    setEditingProductId(product.id);
     setName(product.name);
     setNameEn(product.name_en ?? "");
     setDescription(product.description ?? "");
@@ -77,7 +110,6 @@ const AdminProducts = () => {
     if (!store) return;
     setSaving(true);
     try {
-      // Upload new images
       let allImages = [...existingImages];
       for (const file of imageFiles) {
         const path = `${store.id}/${Date.now()}-${file.name}`;
@@ -91,7 +123,6 @@ const AdminProducts = () => {
           strain_type: strainType || undefined, category_id: categoryId || undefined,
           images: allImages,
         });
-        // Update price tiers
         const validTiers = tiers.filter(t => t.price_per_unit);
         await adminSetPriceTiers(editingProduct.id, validTiers.map(t => ({
           min_quantity: Number(t.min_quantity),
@@ -108,7 +139,6 @@ const AdminProducts = () => {
           category_id: categoryId || undefined,
           images: allImages,
         });
-        // Add price tiers
         const validTiers = tiers.filter(t => t.price_per_unit);
         if (validTiers.length > 0) {
           await adminSetPriceTiers(product.id, validTiers.map(t => ({
@@ -121,6 +151,7 @@ const AdminProducts = () => {
         toast({ title: "המוצר נוצר" });
       }
       queryClient.invalidateQueries({ queryKey: ["products"] });
+      queryClient.invalidateQueries({ queryKey: ["price_tiers"] });
       resetForm();
     } catch (err: any) {
       toast({ title: "שגיאה", description: err.message, variant: "destructive" });
@@ -158,8 +189,8 @@ const AdminProducts = () => {
             </button>
           </header>
 
-          <form onSubmit={handleSubmit} className="p-4 space-y-4">
-            {/* Image upload — Instagram style */}
+          <form onSubmit={handleSubmit} className="p-4 space-y-4 pb-20">
+            {/* Image upload */}
             <div className="space-y-2">
               <label className="text-sm font-medium">תמונות</label>
               <div className="flex gap-2 overflow-x-auto pb-2">

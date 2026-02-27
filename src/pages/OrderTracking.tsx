@@ -1,6 +1,7 @@
 import { useParams, Link } from "react-router-dom";
-import { ArrowRight, CheckCircle, Circle, Truck, Package, Clock } from "lucide-react";
-import { useOrder, useOrderItems } from "@/hooks/useStoreData";
+import { ArrowRight, CheckCircle, Truck, Package, Clock } from "lucide-react";
+import { useOrder, useOrderItems, useStore } from "@/hooks/useStoreData";
+import { useProduct } from "@/hooks/useStoreData";
 
 const steps = [
   { key: "received", label: "התקבלה", icon: Clock },
@@ -40,21 +41,22 @@ const OrderTracking = () => {
           </div>
         ) : (
           <div className="bg-surface rounded-xl p-6">
-            <div className="flex flex-col gap-6">
+            <div className="flex flex-col">
               {steps.map((step, i) => {
                 const isActive = i <= currentIdx;
                 const Icon = step.icon;
                 return (
-                  <div key={step.key} className="flex items-center gap-4">
-                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 ${isActive ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground"}`}>
+                  <div key={step.key} className="relative flex items-center gap-4">
+                    {/* Connector line */}
+                    {i < steps.length - 1 && (
+                      <div className={`absolute right-5 top-10 w-0.5 h-6 ${i < currentIdx ? "bg-primary" : "bg-border"}`} />
+                    )}
+                    <div className={`w-10 h-10 rounded-full flex items-center justify-center shrink-0 z-10 ${isActive ? "bg-primary text-primary-foreground" : "bg-background text-muted-foreground"}`}>
                       <Icon className="w-5 h-5" />
                     </div>
-                    <div className="flex-1">
+                    <div className="flex-1 pb-6">
                       <p className={`font-bold text-sm ${isActive ? "text-foreground" : "text-muted-foreground"}`}>{step.label}</p>
                     </div>
-                    {i < steps.length - 1 && (
-                      <div className={`absolute mr-5 mt-12 w-0.5 h-6 ${i < currentIdx ? "bg-primary" : "bg-border"}`} />
-                    )}
                   </div>
                 );
               })}

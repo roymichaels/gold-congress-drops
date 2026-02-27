@@ -1,7 +1,10 @@
 import { Link, useParams } from "react-router-dom";
 import { ArrowRight } from "lucide-react";
-import { useOrders } from "@/hooks/useStoreData";
+import { useStore } from "@/hooks/useStoreData";
 import { useAuth } from "@/contexts/AuthContext";
+import { useQuery } from "@tanstack/react-query";
+import { supabase } from "@/integrations/supabase/client";
+import type { Order } from "@/lib/api";
 
 const statusLabels: Record<string, string> = {
   received: "התקבלה",
@@ -22,7 +25,24 @@ const statusColors: Record<string, string> = {
 const Orders = () => {
   const { slug } = useParams<{ slug: string }>();
   const { user } = useAuth();
-  const { data: orders, isLoading } = useOrders();
+  const { data: store } = useStore(slug!);
+
+  // Fetch orders filtered by store AND customer
+  const { data: orders, isLoading } = useQuery({
+    queryKey: ["my-orders", store?.id, user?.id],
+    queryFn: async () => {
+      if (!store?.id || !user?.id) return [];
+      const { data, error } = await supabase
+        .from("orders")
+        .select("*")
+        .eq("store_id", store.id)
+        .eq("customer_id", user.id)
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return (data ?? []) as Order[];
+    },
+    enabled: !!store?.id && !!user?.id,
+  });
 
   if (!user) {
     return (
