@@ -356,7 +356,8 @@ const Onboard = () => {
                 <div className="flex justify-between text-sm"><span className="text-muted-foreground">שם</span><span className="text-foreground">{storeName}</span></div>
                 <div className="flex justify-between text-sm"><span className="text-muted-foreground">כתובת</span><span className="text-foreground font-mono" dir="ltr">/store/{slug}</span></div>
                 {bio && <div className="flex justify-between text-sm"><span className="text-muted-foreground">תיאור</span><span className="text-foreground truncate max-w-[200px]">{bio}</span></div>}
-                {contactPhone && <div className="flex justify-between text-sm"><span className="text-muted-foreground">טלפון</span><span className="text-foreground" dir="ltr">{contactPhone}</span></div>}
+                {contactTelegram && <div className="flex justify-between text-sm"><span className="text-muted-foreground">טלגרם</span><span className="text-foreground" dir="ltr">{contactTelegram}</span></div>}
+                {contactWhatsapp && <div className="flex justify-between text-sm"><span className="text-muted-foreground">וואטסאפ</span><span className="text-foreground" dir="ltr">{contactWhatsapp}</span></div>}
               </div>
 
               <div className="bg-surface rounded-xl p-4 space-y-3">
