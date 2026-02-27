@@ -29,7 +29,8 @@ const Onboard = () => {
   const [storeName, setStoreName] = useState("");
   const [slug, setSlug] = useState("");
   const [bio, setBio] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
+  const [contactTelegram, setContactTelegram] = useState("");
+  const [contactWhatsapp, setContactWhatsapp] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [selectedOption, setSelectedOption] = useState<CryptoOption | null>(null);
@@ -129,7 +130,7 @@ const Onboard = () => {
         store_name: storeName.trim(),
         slug: slug.trim(),
         bio: bio.trim() || null,
-        contact_phone: contactPhone.trim() || null,
+        contact_phone: contactWhatsapp.trim() || null,
         logo_url: logoUrl || null,
         payment_option_id: selectedOption.id,
         payment_tx_hash: txHash.trim(),
@@ -233,8 +234,12 @@ const Onboard = () => {
                   <Textarea value={bio} onChange={e => setBio(e.target.value)} placeholder="ספר על החנות שלך..." className="bg-surface border-border/50 rounded-xl min-h-[80px]" />
                 </div>
                 <div>
-                  <label className="text-sm font-medium text-foreground mb-1 block">טלפון</label>
-                  <Input value={contactPhone} onChange={e => setContactPhone(e.target.value)} placeholder="050-0000000" className="h-12 bg-surface border-border/50 rounded-xl" dir="ltr" type="tel" />
+                  <label className="text-sm font-medium text-foreground mb-1 block">יוזר טלגרם</label>
+                  <Input value={contactTelegram} onChange={e => setContactTelegram(e.target.value)} placeholder="@username" className="h-12 bg-surface border-border/50 rounded-xl" dir="ltr" />
+                </div>
+                <div>
+                  <label className="text-sm font-medium text-foreground mb-1 block">מספר וואטסאפ</label>
+                  <Input value={contactWhatsapp} onChange={e => setContactWhatsapp(e.target.value)} placeholder="+972501234567" className="h-12 bg-surface border-border/50 rounded-xl" dir="ltr" type="tel" />
                 </div>
                 <div>
                   <label className="text-sm font-medium text-foreground mb-1 block">לוגו</label>
@@ -351,7 +356,8 @@ const Onboard = () => {
                 <div className="flex justify-between text-sm"><span className="text-muted-foreground">שם</span><span className="text-foreground">{storeName}</span></div>
                 <div className="flex justify-between text-sm"><span className="text-muted-foreground">כתובת</span><span className="text-foreground font-mono" dir="ltr">/store/{slug}</span></div>
                 {bio && <div className="flex justify-between text-sm"><span className="text-muted-foreground">תיאור</span><span className="text-foreground truncate max-w-[200px]">{bio}</span></div>}
-                {contactPhone && <div className="flex justify-between text-sm"><span className="text-muted-foreground">טלפון</span><span className="text-foreground" dir="ltr">{contactPhone}</span></div>}
+                {contactTelegram && <div className="flex justify-between text-sm"><span className="text-muted-foreground">טלגרם</span><span className="text-foreground" dir="ltr">{contactTelegram}</span></div>}
+                {contactWhatsapp && <div className="flex justify-between text-sm"><span className="text-muted-foreground">וואטסאפ</span><span className="text-foreground" dir="ltr">{contactWhatsapp}</span></div>}
               </div>
 
               <div className="bg-surface rounded-xl p-4 space-y-3">
