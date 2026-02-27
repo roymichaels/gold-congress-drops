@@ -29,7 +29,8 @@ const Onboard = () => {
   const [storeName, setStoreName] = useState("");
   const [slug, setSlug] = useState("");
   const [bio, setBio] = useState("");
-  const [contactPhone, setContactPhone] = useState("");
+  const [contactTelegram, setContactTelegram] = useState("");
+  const [contactWhatsapp, setContactWhatsapp] = useState("");
   const [logoFile, setLogoFile] = useState<File | null>(null);
   const [logoPreview, setLogoPreview] = useState<string | null>(null);
   const [selectedOption, setSelectedOption] = useState<CryptoOption | null>(null);
