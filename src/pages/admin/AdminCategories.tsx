@@ -25,8 +25,11 @@ const AdminCategories = () => {
   const [name, setName] = useState("");
   const [nameEn, setNameEn] = useState("");
   const [parentId, setParentId] = useState<string | null>(null);
+  const [imageFile, setImageFile] = useState<File | null>(null);
+  const [existingImageUrl, setExistingImageUrl] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
   const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
+  const imageInputRef = useRef<HTMLInputElement>(null);
 
   // Organize categories into parent/child hierarchy
   const { parentCategories, childrenMap, standaloneCategories } = useMemo(() => {
