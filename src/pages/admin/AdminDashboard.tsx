@@ -1,18 +1,36 @@
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
 import { Package, ShoppingBag, FileText, Settings, Layers } from "lucide-react";
 import { useStore, useProducts } from "@/hooks/useStoreData";
 import { adminGetStoreOrders } from "@/lib/adminApi";
 import { useQuery } from "@tanstack/react-query";
+import { useUserRole } from "@/hooks/useUserRole";
+import { useAuth } from "@/contexts/AuthContext";
 
 const AdminDashboard = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: store } = useStore(slug!);
+  const { data: store, isLoading: storeLoading } = useStore(slug!);
   const { data: products } = useProducts(store?.id ?? "");
   const { data: orders } = useQuery({
     queryKey: ["admin-orders", store?.id],
     queryFn: () => adminGetStoreOrders(store!.id),
     enabled: !!store?.id,
   });
+  const { user, loading: authLoading } = useAuth();
+  const { isStoreAdmin, isPlatformAdmin } = useUserRole(store?.id);
+
+  // Auth guard
+  if (authLoading || storeLoading) {
+    return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isStoreAdmin && !isPlatformAdmin) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-muted-foreground">
+        <p>אין לך הרשאה לצפות בדף זה</p>
+        <Link to={`/store/${slug}`} className="text-primary hover:underline">חזרה לחנות</Link>
+      </div>
+    );
+  }
 
   const todayOrders = orders?.filter(o => {
     const today = new Date().toDateString();

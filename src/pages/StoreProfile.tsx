@@ -1,9 +1,10 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
 import { motion } from "framer-motion";
-import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Phone } from "lucide-react";
+import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Phone, Settings } from "lucide-react";
 import { useStore, useCategories, useProducts, useStoreContent } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
+import { useUserRole } from "@/hooks/useUserRole";
 import congressLogo1 from "@/assets/congress-logo-1.jpg";
 import congressLogo2 from "@/assets/congress-logo-2.jpg";
 import type { Category } from "@/lib/api";
@@ -85,6 +86,7 @@ const StoreProfile = () => {
   const { data: products } = useProducts(store?.id ?? "");
   const { data: content } = useStoreContent(store?.id ?? "");
   const { getStoreItems } = useCart();
+  const { isStoreAdmin } = useUserRole(store?.id);
   const [activeTab, setActiveTab] = useState<Tab>("grid");
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null); // group key or category id
   const [selectedSubCategory, setSelectedSubCategory] = useState<string | null>(null);
@@ -162,7 +164,12 @@ const StoreProfile = () => {
             <ArrowRight className="w-5 h-5" />
           </Link>
           <h1 className="font-bold text-lg">{storeName}</h1>
-          <div className="flex gap-3">
+          <div className="flex gap-3 items-center">
+            {isStoreAdmin && (
+              <Link to={`/store/${slug}/admin`} className="text-muted-foreground hover:text-foreground">
+                <Settings className="w-5 h-5" />
+              </Link>
+            )}
             {cartItemCount > 0 && (
               <Link to={`/store/${slug}/cart`} className="relative text-foreground">
                 <ShoppingBag className="w-5 h-5" />
@@ -209,19 +216,28 @@ const StoreProfile = () => {
         </div>
 
         <div className="flex gap-2 mb-4">
-          <Link
-            to={`/store/${slug}/cart`}
-            className="flex-1 h-9 bg-primary text-primary-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-primary/90 transition-colors"
-          >
-            <ShoppingBag className="w-4 h-4 ml-1" />
-            הזמן עכשיו
-          </Link>
+          {isStoreAdmin ? (
+            <Link
+              to={`/store/${slug}/admin`}
+              className="flex-1 h-9 bg-surface text-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-surface-hover transition-colors border border-border/50"
+            >
+              ערוך חנות
+            </Link>
+          ) : (
+            <Link
+              to={`/store/${slug}/cart`}
+              className="flex-1 h-9 bg-primary text-primary-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-primary/90 transition-colors"
+            >
+              <ShoppingBag className="w-4 h-4 ml-1" />
+              הזמן עכשיו
+            </Link>
+          )}
           <button className="h-9 px-4 bg-surface rounded-lg text-sm font-medium text-foreground flex items-center gap-1 hover:bg-surface-hover transition-colors">
             <Share2 className="w-4 h-4" />
             שתף
           </button>
           {store?.contact_phone && (
-            <a href={`tel:${store.contact_phone}`} className="h-9 px-3 bg-surface rounded-lg flex items-center hover:bg-surface-hover transition-colors">
+            <a href={`https://wa.me/${store.contact_phone.replace(/\D/g, '')}`} target="_blank" rel="noopener noreferrer" className="h-9 px-3 bg-[hsl(142_70%_45%)] text-white rounded-lg flex items-center hover:opacity-90 transition-opacity">
               <Phone className="w-4 h-4" />
             </a>
           )}
