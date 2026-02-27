@@ -26,6 +26,7 @@ interface Application {
   slug: string;
   bio: string | null;
   contact_phone: string | null;
+  contact_telegram: string | null;
   logo_url: string | null;
   payment_option_id: string | null;
   payment_tx_hash: string | null;
