@@ -130,7 +130,7 @@ const Onboard = () => {
         store_name: storeName.trim(),
         slug: slug.trim(),
         bio: bio.trim() || null,
-        contact_phone: contactPhone.trim() || null,
+        contact_phone: contactWhatsapp.trim() || null,
         logo_url: logoUrl || null,
         payment_option_id: selectedOption.id,
         payment_tx_hash: txHash.trim(),
