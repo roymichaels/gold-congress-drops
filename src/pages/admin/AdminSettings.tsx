@@ -235,6 +235,48 @@ const AdminSettings = () => {
               <Input value={minOrder} onChange={e => setMinOrder(e.target.value)} className="h-10 bg-surface border-border/50 rounded-xl mt-1" dir="ltr" type="number" />
             </div>
           </div>
+
+          {/* Delivery zones */}
+          <div className="space-y-2">
+            <label className="text-xs text-muted-foreground">אזורי משלוח</label>
+            <div className="flex flex-wrap gap-2">
+              {deliveryZones.map((zone, i) => (
+                <span key={i} className="flex items-center gap-1 bg-surface rounded-lg px-2.5 py-1 text-xs">
+                  {zone}
+                  <button type="button" onClick={() => setDeliveryZones(z => z.filter((_, idx) => idx !== i))} className="text-muted-foreground hover:text-destructive">
+                    <X className="w-3 h-3" />
+                  </button>
+                </span>
+              ))}
+            </div>
+            <div className="flex gap-2">
+              <Input
+                placeholder="הוסף אזור (לדוג׳: תל אביב)"
+                value={newZone}
+                onChange={e => setNewZone(e.target.value)}
+                className="h-9 bg-surface border-border/50 rounded-lg text-sm flex-1"
+                onKeyDown={e => {
+                  if (e.key === "Enter" && newZone.trim()) {
+                    e.preventDefault();
+                    setDeliveryZones(z => [...z, newZone.trim()]);
+                    setNewZone("");
+                  }
+                }}
+              />
+              <button
+                type="button"
+                onClick={() => {
+                  if (newZone.trim()) {
+                    setDeliveryZones(z => [...z, newZone.trim()]);
+                    setNewZone("");
+                  }
+                }}
+                className="h-9 px-3 bg-primary/10 text-primary rounded-lg text-sm hover:bg-primary/20"
+              >
+                <Plus className="w-4 h-4" />
+              </button>
+            </div>
+          </div>
         </section>
 
         {/* Theme */}
