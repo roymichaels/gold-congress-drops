@@ -68,7 +68,7 @@ const AdminCategories = () => {
     );
   }
 
-  const resetForm = () => { setName(""); setNameEn(""); setEditingId(null); setParentId(null); setShowForm(false); };
+  const resetForm = () => { setName(""); setNameEn(""); setEditingId(null); setParentId(null); setImageFile(null); setExistingImageUrl(null); setShowForm(false); };
 
   const openEdit = (cat: Category) => {
     setEditingId(cat.id);
