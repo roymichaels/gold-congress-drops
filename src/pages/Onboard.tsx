@@ -140,7 +140,7 @@ const Onboard = () => {
   const canProceedStep1 = isPlatformAdmin || (selectedOption && txHash.trim().length >= 5);
 
   const handleSubmit = async () => {
-    if (!user || !selectedOption) return;
+    if (!user || (!isPlatformAdmin && !selectedOption)) return;
     setSubmitting(true);
     try {
       let logoUrl: string | undefined;
