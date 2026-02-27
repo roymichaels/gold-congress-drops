@@ -255,7 +255,7 @@ const StoreProfile = () => {
       {/* Category highlights — Instagram stories style */}
       {(groups.length > 0 || standalone.length > 0) && (
         <section className="px-4 mb-4">
-          <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+          <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide justify-center">
             {/* "All" button */}
             <button
               onClick={() => setSelectedGroup(null)}
