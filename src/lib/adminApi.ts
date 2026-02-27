@@ -48,6 +48,8 @@ export const adminCreateCategory = async (cat: {
   name_en?: string;
   image_url?: string;
   sort_order?: number;
+  parent_id?: string;
+  group_key?: string;
 }) => {
   const { data, error } = await supabase.from("categories").insert(cat).select().single();
   if (error) throw error;
