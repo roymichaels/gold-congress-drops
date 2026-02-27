@@ -14,6 +14,8 @@ export interface Store {
     font: string;
   };
   contact_phone: string | null;
+  contact_whatsapp: string | null;
+  contact_telegram: string | null;
   delivery_zones: string[] | null;
   min_order: number;
   delivery_fee: number;

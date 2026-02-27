@@ -135,6 +135,8 @@ export const adminUpdateStore = async (id: string, updates: Partial<{
   cover_url: string;
   theme_config: Store["theme_config"];
   contact_phone: string;
+  contact_whatsapp: string;
+  contact_telegram: string;
   delivery_zones: string[];
   min_order: number;
   delivery_fee: number;
