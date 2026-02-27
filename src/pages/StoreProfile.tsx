@@ -217,7 +217,6 @@ const StoreProfile = () => {
             <p className="text-xs text-muted-foreground">פוסטים</p>
           </div>
         </div>
-        </div>
 
         <div className="mb-3">
           <p className="font-bold text-sm">{storeName}</p>
