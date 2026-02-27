@@ -214,6 +214,25 @@ const AdminCategories = () => {
 
             <Input placeholder="שם הקטגוריה (עברית)" value={name} onChange={e => setName(e.target.value)} className="h-10 bg-background border-border/50 rounded-xl" required />
             <Input placeholder="שם באנגלית" value={nameEn} onChange={e => setNameEn(e.target.value)} className="h-10 bg-background border-border/50 rounded-xl" dir="ltr" />
+
+            {/* Category image upload */}
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">תמונת קטגוריה</label>
+              <label className="flex items-center gap-3 bg-background rounded-xl p-2.5 cursor-pointer hover:bg-background/80 transition-colors border border-border/50">
+                <div className="w-10 h-10 rounded-full overflow-hidden bg-surface shrink-0 flex items-center justify-center">
+                  {imageFile ? (
+                    <img src={URL.createObjectURL(imageFile)} alt="" className="w-full h-full object-cover" />
+                  ) : existingImageUrl ? (
+                    <img src={existingImageUrl} alt="" className="w-full h-full object-cover" />
+                  ) : (
+                    <ImageIcon className="w-4 h-4 text-muted-foreground" />
+                  )}
+                </div>
+                <span className="text-xs text-primary">{imageFile || existingImageUrl ? "החלף תמונה" : "הוסף תמונה"}</span>
+                <input ref={imageInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={e => { if (e.target.files?.[0]) setImageFile(e.target.files[0]); }} />
+              </label>
+            </div>
+
             <Button type="submit" className="w-full h-10 rounded-xl" disabled={saving || !name}>
               {saving ? "שומר..." : editingId ? "עדכן" : "צור"}
             </Button>
