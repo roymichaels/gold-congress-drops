@@ -151,6 +151,24 @@ const AdminSettings = () => {
               <input type="file" accept="image/*" className="hidden" onChange={e => { if (e.target.files?.[0]) setLogoFile(e.target.files[0]); }} />
             </label>
           </div>
+
+          {/* Cover image upload */}
+          <div className="space-y-2">
+            <label className="text-sm font-medium">תמונת כיסוי</label>
+            <label className="flex items-center gap-3 bg-surface rounded-xl p-3 cursor-pointer hover:bg-surface-hover transition-colors">
+              <div className="w-20 h-12 rounded-lg overflow-hidden bg-background shrink-0">
+                {coverFile ? (
+                  <img src={URL.createObjectURL(coverFile)} alt="" className="w-full h-full object-cover" />
+                ) : store?.cover_url ? (
+                  <img src={store.cover_url} alt="" className="w-full h-full object-cover" />
+                ) : (
+                  <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">ריק</div>
+                )}
+              </div>
+              <span className="text-sm text-primary">{coverFile || store?.cover_url ? "החלף כיסוי" : "הוסף כיסוי"}</span>
+              <input type="file" accept="image/*" className="hidden" onChange={e => { if (e.target.files?.[0]) setCoverFile(e.target.files[0]); }} />
+            </label>
+          </div>
         </section>
 
         {/* Messaging channels */}
