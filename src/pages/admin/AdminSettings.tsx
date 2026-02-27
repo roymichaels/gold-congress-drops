@@ -87,12 +87,18 @@ const AdminSettings = () => {
       if (logoFile) {
         logoUrl = await uploadImage("store-assets", logoFile, `${store.id}/logo-${Date.now()}.${logoFile.name.split('.').pop()}`);
       }
+      let coverUrl = store.cover_url;
+      if (coverFile) {
+        coverUrl = await uploadImage("store-assets", coverFile, `${store.id}/cover-${Date.now()}.${coverFile.name.split('.').pop()}`);
+      }
       await adminUpdateStore(store.id, {
         name, bio, contact_phone: contactPhone,
         contact_whatsapp: whatsappEnabled ? contactWhatsapp : null,
         contact_telegram: telegramEnabled ? contactTelegram : null,
         delivery_fee: Number(deliveryFee), min_order: Number(minOrder),
+        delivery_zones: deliveryZones,
         logo_url: logoUrl,
+        cover_url: coverUrl,
         theme_config: { primary_color: primaryColor, accent_color: accentColor, background_color: bgColor, font: "Heebo" },
       });
       queryClient.invalidateQueries({ queryKey: ["store"] });
