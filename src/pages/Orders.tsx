@@ -1,0 +1,70 @@
+import { Link, useParams } from "react-router-dom";
+import { ArrowRight } from "lucide-react";
+import { useOrders } from "@/hooks/useStoreData";
+import { useAuth } from "@/contexts/AuthContext";
+
+const statusLabels: Record<string, string> = {
+  received: "התקבלה",
+  preparing: "בהכנה",
+  en_route: "בדרך",
+  delivered: "נמסרה",
+  cancelled: "בוטלה",
+};
+
+const statusColors: Record<string, string> = {
+  received: "bg-blue-500/20 text-blue-300",
+  preparing: "bg-yellow-500/20 text-yellow-300",
+  en_route: "bg-orange-500/20 text-orange-300",
+  delivered: "bg-green-500/20 text-green-300",
+  cancelled: "bg-red-500/20 text-red-300",
+};
+
+const Orders = () => {
+  const { slug } = useParams<{ slug: string }>();
+  const { user } = useAuth();
+  const { data: orders, isLoading } = useOrders();
+
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3">
+        <p className="text-muted-foreground">יש להתחבר כדי לצפות בהזמנות</p>
+        <Link to="/login" className="text-primary hover:underline">התחברות</Link>
+      </div>
+    );
+  }
+
+  return (
+    <div className="min-h-screen bg-background pb-20">
+      <header className="sticky top-0 z-50 glass border-b border-border/50 flex items-center h-12 px-4">
+        <Link to={`/store/${slug}`} className="text-muted-foreground"><ArrowRight className="w-5 h-5" /></Link>
+        <h1 className="flex-1 text-center font-bold">ההזמנות שלי</h1>
+        <div className="w-5" />
+      </header>
+
+      {isLoading ? (
+        <div className="p-4 space-y-3">{[1,2,3].map(i => <div key={i} className="h-20 bg-surface rounded-xl animate-pulse" />)}</div>
+      ) : orders && orders.length > 0 ? (
+        <div className="p-4 space-y-3">
+          {orders.map(order => (
+            <Link key={order.id} to={`/store/${slug}/track/${order.id}`} className="block bg-surface rounded-xl p-4 hover:bg-surface-hover transition-colors">
+              <div className="flex justify-between items-start mb-2">
+                <span className="text-xs text-muted-foreground">{new Date(order.created_at).toLocaleDateString("he-IL")}</span>
+                <span className={`text-xs px-2 py-0.5 rounded-full font-medium ${statusColors[order.status]}`}>{statusLabels[order.status]}</span>
+              </div>
+              <div className="flex justify-between items-center">
+                <span className="text-sm font-bold">₪{order.total}</span>
+                <span className="text-xs text-muted-foreground">{order.delivery_address}</span>
+              </div>
+            </Link>
+          ))}
+        </div>
+      ) : (
+        <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
+          <p>אין הזמנות עדיין</p>
+        </div>
+      )}
+    </div>
+  );
+};
+
+export default Orders;
