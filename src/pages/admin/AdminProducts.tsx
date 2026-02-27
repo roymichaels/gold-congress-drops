@@ -238,18 +238,37 @@ const AdminProducts = () => {
             </div>
 
             {/* Category */}
-            {categories && categories.length > 0 && (
-              <div className="space-y-2">
-                <label className="text-sm font-medium">קטגוריה</label>
-                <select value={categoryId} onChange={e => setCategoryId(e.target.value)}
-                  className="w-full h-12 bg-surface border border-border/50 rounded-xl px-3 text-foreground">
-                  <option value="">ללא קטגוריה</option>
-                  {categories.map(cat => (
-                    <option key={cat.id} value={cat.id}>{cat.name}</option>
-                  ))}
-                </select>
-              </div>
-            )}
+            {categories && categories.length > 0 && (() => {
+              // Only show leaf categories (those that have no children = not a parent)
+              const parentIds = new Set(categories.filter(c => (c as any).parent_id).map(c => (c as any).parent_id as string));
+              const leafCategories = categories.filter(c => !parentIds.has(c.id));
+              // Group leaves by parent for display
+              const parents = categories.filter(c => parentIds.has(c.id));
+              return (
+                <div className="space-y-2">
+                  <label className="text-sm font-medium">קטגוריה</label>
+                  <select value={categoryId} onChange={e => setCategoryId(e.target.value)}
+                    className="w-full h-12 bg-surface border border-border/50 rounded-xl px-3 text-foreground">
+                    <option value="">ללא קטגוריה</option>
+                    {parents.map(parent => {
+                      const children = leafCategories.filter(c => (c as any).parent_id === parent.id);
+                      if (children.length === 0) return null;
+                      return (
+                        <optgroup key={parent.id} label={parent.name}>
+                          {children.map(cat => (
+                            <option key={cat.id} value={cat.id}>{cat.name}</option>
+                          ))}
+                        </optgroup>
+                      );
+                    })}
+                    {/* Standalone categories (no parent, no children) */}
+                    {leafCategories.filter(c => !(c as any).parent_id).map(cat => (
+                      <option key={cat.id} value={cat.id}>{cat.name}</option>
+                    ))}
+                  </select>
+                </div>
+              );
+            })()}
 
             {/* Price tiers */}
             <div className="space-y-2">
