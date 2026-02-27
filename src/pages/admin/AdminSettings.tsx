@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowRight, Save, Palette, MessageCircle } from "lucide-react";
+import { ArrowRight, Save, Palette, MessageCircle, X, Plus } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
 import { adminUpdateStore, uploadImage } from "@/lib/adminApi";
 import { Input } from "@/components/ui/input";
