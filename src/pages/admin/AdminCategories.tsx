@@ -1,6 +1,6 @@
-import { useState } from "react";
+import { useState, useMemo } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowRight, Plus, Edit2, Trash2, X, GripVertical } from "lucide-react";
+import { ArrowRight, Plus, Edit2, Trash2, X, GripVertical, ChevronDown, ChevronUp, FolderOpen } from "lucide-react";
 import { useStore, useCategories } from "@/hooks/useStoreData";
 import { adminCreateCategory, adminUpdateCategory, adminDeleteCategory } from "@/lib/adminApi";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useAuth } from "@/contexts/AuthContext";
+import type { Category } from "@/lib/api";
 
 const AdminCategories = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -23,7 +24,32 @@ const AdminCategories = () => {
   const [editingId, setEditingId] = useState<string | null>(null);
   const [name, setName] = useState("");
   const [nameEn, setNameEn] = useState("");
+  const [parentId, setParentId] = useState<string | null>(null);
   const [saving, setSaving] = useState(false);
+  const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
+
+  // Organize categories into parent/child hierarchy
+  const { parentCategories, childrenMap, standaloneCategories } = useMemo(() => {
+    if (!categories) return { parentCategories: [], childrenMap: new Map<string, Category[]>(), standaloneCategories: [] };
+    const parents: Category[] = [];
+    const children = new Map<string, Category[]>();
+    const standalone: Category[] = [];
+    const parentIds = new Set(categories.filter(c => !c.parent_id && categories.some(ch => (ch as any).parent_id === c.id)).map(c => c.id));
+
+    for (const cat of categories) {
+      const pid = (cat as any).parent_id as string | null;
+      if (pid) {
+        if (!children.has(pid)) children.set(pid, []);
+        children.get(pid)!.push(cat);
+      } else if (parentIds.has(cat.id)) {
+        parents.push(cat);
+      } else {
+        standalone.push(cat);
+      }
+    }
+
+    return { parentCategories: parents, childrenMap: children, standaloneCategories: standalone };
+  }, [categories]);
 
   // Auth guard
   if (authLoading || storeLoading) {
@@ -39,10 +65,20 @@ const AdminCategories = () => {
     );
   }
 
-  const resetForm = () => { setName(""); setNameEn(""); setEditingId(null); setShowForm(false); };
+  const resetForm = () => { setName(""); setNameEn(""); setEditingId(null); setParentId(null); setShowForm(false); };
 
-  const openEdit = (cat: any) => {
-    setEditingId(cat.id); setName(cat.name); setNameEn(cat.name_en ?? ""); setShowForm(true);
+  const openEdit = (cat: Category) => {
+    setEditingId(cat.id);
+    setName(cat.name);
+    setNameEn(cat.name_en ?? "");
+    setParentId((cat as any).parent_id ?? null);
+    setShowForm(true);
+  };
+
+  const openAddSub = (parentCatId: string) => {
+    resetForm();
+    setParentId(parentCatId);
+    setShowForm(true);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -51,11 +87,18 @@ const AdminCategories = () => {
     setSaving(true);
     try {
       if (editingId) {
-        await adminUpdateCategory(editingId, { name, name_en: nameEn || undefined });
+        await adminUpdateCategory(editingId, { name, name_en: nameEn || undefined, parent_id: parentId });
         toast({ title: "הקטגוריה עודכנה" });
       } else {
         const nextSort = (categories?.length ?? 0) + 1;
-        await adminCreateCategory({ store_id: store.id, name, name_en: nameEn || undefined, sort_order: nextSort });
+        await adminCreateCategory({
+          store_id: store.id,
+          name,
+          name_en: nameEn || undefined,
+          sort_order: nextSort,
+          parent_id: parentId ?? undefined,
+          group_key: parentId ? (categories?.find(c => c.id === parentId)?.group_key ?? undefined) : undefined,
+        });
         toast({ title: "הקטגוריה נוצרה" });
       }
       queryClient.invalidateQueries({ queryKey: ["categories"] });
@@ -77,6 +120,52 @@ const AdminCategories = () => {
     }
   };
 
+  const toggleExpand = (id: string) => {
+    setExpandedParents(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id);
+      else next.add(id);
+      return next;
+    });
+  };
+
+  const renderCategoryRow = (cat: Category, isChild = false) => (
+    <div key={cat.id} className={`bg-surface rounded-xl p-3 flex items-center gap-3 ${isChild ? "mr-6 border-r-2 border-primary/30" : ""}`}>
+      <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
+      <div className="w-10 h-10 rounded-full bg-background flex items-center justify-center text-xs font-bold shrink-0">
+        {cat.image_url ? <img src={cat.image_url} alt="" className="w-full h-full rounded-full object-cover" /> : cat.name.slice(0, 2)}
+      </div>
+      <div className="flex-1 min-w-0">
+        <p className="font-bold text-sm">{cat.name}</p>
+        {cat.name_en && <p className="text-xs text-muted-foreground" dir="ltr">{cat.name_en}</p>}
+        {!isChild && childrenMap.has(cat.id) && (
+          <p className="text-[10px] text-primary/70">קטגוריה ראשית · {childrenMap.get(cat.id)!.length} תת-קטגוריות</p>
+        )}
+      </div>
+      <div className="flex gap-1">
+        {!isChild && childrenMap.has(cat.id) && (
+          <button onClick={() => toggleExpand(cat.id)} className="w-8 h-8 rounded-lg bg-background flex items-center justify-center text-muted-foreground hover:text-primary">
+            {expandedParents.has(cat.id) ? <ChevronUp className="w-4 h-4" /> : <ChevronDown className="w-4 h-4" />}
+          </button>
+        )}
+        {!isChild && (
+          <button onClick={() => openAddSub(cat.id)} className="w-8 h-8 rounded-lg bg-background flex items-center justify-center text-muted-foreground hover:text-primary" title="הוסף תת-קטגוריה">
+            <Plus className="w-4 h-4" />
+          </button>
+        )}
+        <button onClick={() => openEdit(cat)} className="w-8 h-8 rounded-lg bg-background flex items-center justify-center text-muted-foreground hover:text-primary">
+          <Edit2 className="w-4 h-4" />
+        </button>
+        <button onClick={() => handleDelete(cat.id)} className="w-8 h-8 rounded-lg bg-background flex items-center justify-center text-muted-foreground hover:text-destructive">
+          <Trash2 className="w-4 h-4" />
+        </button>
+      </div>
+    </div>
+  );
+
+  // All parent categories (those that have children)
+  const allParentOptions = parentCategories;
+
   return (
     <div className="min-h-screen bg-background pb-6">
       <header className="sticky top-0 z-50 glass border-b border-border/50 flex items-center h-12 px-4">
@@ -89,9 +178,27 @@ const AdminCategories = () => {
         <div className="p-4 bg-surface border-b border-border/50">
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="flex items-center justify-between">
-              <h3 className="font-bold text-sm">{editingId ? "עריכת קטגוריה" : "קטגוריה חדשה"}</h3>
+              <h3 className="font-bold text-sm">
+                {editingId ? "עריכת קטגוריה" : parentId ? "תת-קטגוריה חדשה" : "קטגוריה ראשית חדשה"}
+              </h3>
               <button type="button" onClick={resetForm} className="text-muted-foreground"><X className="w-4 h-4" /></button>
             </div>
+
+            {/* Parent selector */}
+            <div className="space-y-1">
+              <label className="text-xs text-muted-foreground">סוג קטגוריה</label>
+              <select
+                value={parentId ?? ""}
+                onChange={e => setParentId(e.target.value || null)}
+                className="w-full h-10 bg-background border border-border/50 rounded-xl px-3 text-foreground text-sm"
+              >
+                <option value="">קטגוריה ראשית (עצמאית)</option>
+                {[...allParentOptions, ...standaloneCategories].map(p => (
+                  <option key={p.id} value={p.id}>תת-קטגוריה של: {p.name}</option>
+                ))}
+              </select>
+            </div>
+
             <Input placeholder="שם הקטגוריה (עברית)" value={name} onChange={e => setName(e.target.value)} className="h-10 bg-background border-border/50 rounded-xl" required />
             <Input placeholder="שם באנגלית" value={nameEn} onChange={e => setNameEn(e.target.value)} className="h-10 bg-background border-border/50 rounded-xl" dir="ltr" />
             <Button type="submit" className="w-full h-10 rounded-xl" disabled={saving || !name}>
@@ -105,26 +212,23 @@ const AdminCategories = () => {
         <div className="p-4 space-y-2">{[1,2,3].map(i => <div key={i} className="h-14 bg-surface rounded-xl animate-pulse" />)}</div>
       ) : categories && categories.length > 0 ? (
         <div className="p-4 space-y-2">
-          {categories.map((cat, i) => (
-            <div key={cat.id} className="bg-surface rounded-xl p-3 flex items-center gap-3">
-              <GripVertical className="w-4 h-4 text-muted-foreground shrink-0" />
-              <div className="w-10 h-10 rounded-full bg-background flex items-center justify-center text-xs font-bold shrink-0">
-                {cat.image_url ? <img src={cat.image_url} alt="" className="w-full h-full rounded-full object-cover" /> : cat.name.slice(0, 2)}
-              </div>
-              <div className="flex-1 min-w-0">
-                <p className="font-bold text-sm">{cat.name}</p>
-                {cat.name_en && <p className="text-xs text-muted-foreground" dir="ltr">{cat.name_en}</p>}
-              </div>
-              <div className="flex gap-1">
-                <button onClick={() => openEdit(cat)} className="w-8 h-8 rounded-lg bg-background flex items-center justify-center text-muted-foreground hover:text-primary">
-                  <Edit2 className="w-4 h-4" />
-                </button>
-                <button onClick={() => handleDelete(cat.id)} className="w-8 h-8 rounded-lg bg-background flex items-center justify-center text-muted-foreground hover:text-destructive">
-                  <Trash2 className="w-4 h-4" />
-                </button>
-              </div>
+          {/* Parent categories with their children */}
+          {parentCategories.map(parent => (
+            <div key={parent.id} className="space-y-1">
+              {renderCategoryRow(parent, false)}
+              {expandedParents.has(parent.id) && childrenMap.get(parent.id)?.map(child =>
+                renderCategoryRow(child, true)
+              )}
             </div>
           ))}
+
+          {/* Standalone categories (no parent, no children) */}
+          {standaloneCategories.length > 0 && parentCategories.length > 0 && (
+            <div className="border-t border-border/30 pt-3 mt-3">
+              <p className="text-xs text-muted-foreground mb-2 px-1">קטגוריות עצמאיות</p>
+            </div>
+          )}
+          {standaloneCategories.map(cat => renderCategoryRow(cat, false))}
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
