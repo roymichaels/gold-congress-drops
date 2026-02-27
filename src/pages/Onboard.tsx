@@ -154,13 +154,13 @@ const Onboard = () => {
 
       const { error } = await supabase.from("store_applications").insert({
         user_id: user.id,
-        store_name: storeName.trim(),
-        slug: slug.trim(),
+        store_name: storeName.trim() || "חנות חדשה",
+        slug: slug.trim() || `store-${Date.now()}`,
         bio: bio.trim() || null,
         contact_phone: contactWhatsapp.trim() || null,
         logo_url: logoUrl || null,
-        payment_option_id: selectedOption.id,
-        payment_tx_hash: txHash.trim(),
+        payment_option_id: selectedOption?.id || null,
+        payment_tx_hash: txHash.trim() || null,
         payment_proof_url: proofUrl || null,
       });
       if (error) throw error;
