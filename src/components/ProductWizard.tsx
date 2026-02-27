@@ -1,6 +1,6 @@
 import { useState, useRef, useCallback } from "react";
 import { motion, AnimatePresence } from "framer-motion";
-import { X, ChevronLeft, Image as ImageIcon, LayoutGrid, Square, Trash2, Plus, Camera } from "lucide-react";
+import { X, ChevronLeft, Image as ImageIcon, LayoutGrid, Square, Trash2, Plus, Camera, Video } from "lucide-react";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
@@ -72,9 +72,12 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
 
   const [saving, setSaving] = useState(false);
 
-  const allImages = [
-    ...existingImages.map(url => ({ type: "existing" as const, url })),
-    ...imageFiles.map(file => ({ type: "file" as const, file, url: URL.createObjectURL(file) })),
+  const isVideo = (url: string) => /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(url);
+  const isFileVideo = (file: File) => file.type.startsWith("video/");
+
+  const allMedia = [
+    ...existingImages.map(url => ({ type: "existing" as const, url, video: isVideo(url) })),
+    ...imageFiles.map(file => ({ type: "file" as const, file, url: URL.createObjectURL(file), video: isFileVideo(file) })),
   ];
 
   const handleFilePick = (e: React.ChangeEvent<HTMLInputElement>) => {
@@ -90,10 +93,10 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
       const fileIdx = index - existingImages.length;
       setImageFiles(files => files.filter((_, i) => i !== fileIdx));
     }
-    if (activePreview >= allImages.length - 1) setActivePreview(Math.max(0, allImages.length - 2));
+    if (activePreview >= allMedia.length - 1) setActivePreview(Math.max(0, allMedia.length - 2));
   };
 
-  const canProceedFromGallery = allImages.length > 0 || editProduct;
+  const canProceedFromGallery = allMedia.length > 0 || editProduct;
   const canProceedFromDetails = name.trim().length > 0;
 
   const handleSave = async () => {
@@ -231,17 +234,28 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
             >
               {/* Preview area */}
               <div className="aspect-square bg-surface relative overflow-hidden">
-                {allImages.length > 0 ? (
+                {allMedia.length > 0 ? (
                   <>
-                    <img
-                      src={allImages[activePreview]?.url}
-                      alt=""
-                      className="w-full h-full object-cover"
-                    />
+                    {allMedia[activePreview]?.video ? (
+                      <video
+                        src={allMedia[activePreview]?.url}
+                        className="w-full h-full object-cover"
+                        controls
+                        autoPlay
+                        muted
+                        loop
+                      />
+                    ) : (
+                      <img
+                        src={allMedia[activePreview]?.url}
+                        alt=""
+                        className="w-full h-full object-cover"
+                      />
+                    )}
                     {/* Carousel indicator */}
-                    {allImages.length > 1 && (
+                    {allMedia.length > 1 && (
                       <div className="absolute bottom-3 inset-x-0 flex justify-center gap-1.5">
-                        {allImages.map((_, i) => (
+                        {allMedia.map((_, i) => (
                           <button
                             key={i}
                             onClick={() => setActivePreview(i)}
@@ -260,31 +274,40 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
                       <Trash2 className="w-4 h-4 text-white" />
                     </button>
                     {/* Count badge */}
-                    {allImages.length > 1 && (
+                    {allMedia.length > 1 && (
                       <div className="absolute top-3 right-3 bg-black/60 rounded-full px-2.5 py-1 text-xs text-white font-medium">
-                        {activePreview + 1}/{allImages.length}
+                        {activePreview + 1}/{allMedia.length}
                       </div>
                     )}
                   </>
                 ) : (
                   <div className="w-full h-full flex flex-col items-center justify-center text-muted-foreground gap-3">
                     <Camera className="w-16 h-16 opacity-30" />
-                    <p className="text-sm">בחר תמונות למוצר</p>
+                    <p className="text-sm">בחר תמונות או סרטונים</p>
                   </div>
                 )}
               </div>
 
               {/* Thumbnail strip + add button */}
               <div className="flex gap-2 p-3 overflow-x-auto">
-                {allImages.map((img, i) => (
+                {allMedia.map((media, i) => (
                   <button
                     key={i}
                     onClick={() => setActivePreview(i)}
-                    className={`w-16 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition-colors ${
+                    className={`w-16 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition-colors relative ${
                       i === activePreview ? "border-primary" : "border-transparent"
                     }`}
                   >
-                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                    {media.video ? (
+                      <>
+                        <video src={media.url} className="w-full h-full object-cover" muted />
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                          <Video className="w-4 h-4 text-white" />
+                        </div>
+                      </>
+                    ) : (
+                      <img src={media.url} alt="" className="w-full h-full object-cover" />
+                    )}
                   </button>
                 ))}
                 <button
@@ -296,22 +319,25 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,video/*"
                   multiple
                   className="hidden"
                   onChange={handleFilePick}
                 />
               </div>
 
-              {/* Type selector — single vs carousel */}
               <div className="px-4 py-2 flex gap-3">
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <Square className="w-4 h-4" />
-                  <span>תמונה בודדת</span>
+                  <span>תמונות</span>
+                </div>
+                <div className="flex items-center gap-2 text-xs text-muted-foreground">
+                  <Video className="w-4 h-4" />
+                  <span>סרטונים</span>
                 </div>
                 <div className="flex items-center gap-2 text-xs text-muted-foreground">
                   <LayoutGrid className="w-4 h-4" />
-                  <span>קרוסלה ({allImages.length} תמונות)</span>
+                  <span>קרוסלה ({allMedia.length})</span>
                 </div>
               </div>
             </motion.div>
@@ -326,11 +352,20 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
               className="p-4 space-y-5"
             >
               {/* Mini preview */}
-              {allImages.length > 0 && (
+              {allMedia.length > 0 && (
                 <div className="flex gap-2 overflow-x-auto pb-1">
-                  {allImages.map((img, i) => (
-                    <div key={i} className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-surface">
-                      <img src={img.url} alt="" className="w-full h-full object-cover" />
+                  {allMedia.map((media, i) => (
+                    <div key={i} className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-surface relative">
+                      {media.video ? (
+                        <>
+                          <video src={media.url} className="w-full h-full object-cover" muted />
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                            <Video className="w-4 h-4 text-white" />
+                          </div>
+                        </>
+                      ) : (
+                        <img src={media.url} alt="" className="w-full h-full object-cover" />
+                      )}
                     </div>
                   ))}
                 </div>
