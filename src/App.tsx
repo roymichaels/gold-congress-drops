@@ -53,6 +53,8 @@ const App = () => (
               <Route path="/store/:slug/admin/orders" element={<AdminOrders />} />
               <Route path="/store/:slug/admin/content" element={<AdminContent />} />
               <Route path="/store/:slug/admin/settings" element={<AdminSettings />} />
+              <Route path="/onboard" element={<Onboard />} />
+              <Route path="/admin/applications" element={<AdminApplications />} />
               <Route path="*" element={<NotFound />} />
             </Routes>
           </BrowserRouter>
