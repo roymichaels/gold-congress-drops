@@ -1,5 +1,5 @@
 import { useState } from "react";
-import { useParams, Link } from "react-router-dom";
+import { useParams, Link, Navigate } from "react-router-dom";
 import { ArrowRight, Plus, X, Image as ImageIcon, Trash2 } from "lucide-react";
 import { useStore, useStoreContent } from "@/hooks/useStoreData";
 import { adminCreateContent, adminDeleteContent, uploadImage } from "@/lib/adminApi";
@@ -8,6 +8,8 @@ import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
+import { useUserRole } from "@/hooks/useUserRole";
+import { useAuth } from "@/contexts/AuthContext";
 
 const contentTypes = [
   { value: "post", label: "פוסט" },
@@ -18,10 +20,12 @@ const contentTypes = [
 
 const AdminContent = () => {
   const { slug } = useParams<{ slug: string }>();
-  const { data: store } = useStore(slug!);
+  const { data: store, isLoading: storeLoading } = useStore(slug!);
   const { data: content, isLoading } = useStoreContent(store?.id ?? "");
   const { toast } = useToast();
   const queryClient = useQueryClient();
+  const { user, loading: authLoading } = useAuth();
+  const { isStoreAdmin, isPlatformAdmin } = useUserRole(store?.id);
 
   const [showForm, setShowForm] = useState(false);
   const [type, setType] = useState<"post" | "story" | "highlight" | "reel">("post");
@@ -29,6 +33,20 @@ const AdminContent = () => {
   const [caption, setCaption] = useState("");
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
+
+  // Auth guard
+  if (authLoading || storeLoading) {
+    return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
+  }
+  if (!user) return <Navigate to="/login" replace />;
+  if (!isStoreAdmin && !isPlatformAdmin) {
+    return (
+      <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-muted-foreground">
+        <p>אין לך הרשאה לצפות בדף זה</p>
+        <Link to={`/store/${slug}`} className="text-primary hover:underline">חזרה לחנות</Link>
+      </div>
+    );
+  }
 
   const resetForm = () => { setTitle(""); setCaption(""); setMediaFiles([]); setType("post"); setShowForm(false); };
 
@@ -85,7 +103,6 @@ const AdminContent = () => {
             </button>
           </header>
           <form onSubmit={handleSubmit} className="p-4 space-y-4">
-            {/* Type selector */}
             <div className="flex gap-2">
               {contentTypes.map(ct => (
                 <button key={ct.value} type="button" onClick={() => setType(ct.value)}
@@ -95,7 +112,6 @@ const AdminContent = () => {
               ))}
             </div>
 
-            {/* Media upload */}
             <div className="flex gap-2 overflow-x-auto pb-2">
               {mediaFiles.map((file, i) => (
                 <div key={i} className="relative w-24 h-24 shrink-0 rounded-xl overflow-hidden bg-surface">
@@ -120,7 +136,6 @@ const AdminContent = () => {
         </div>
       )}
 
-      {/* Content grid — Instagram style */}
       {isLoading ? (
         <div className="grid grid-cols-3 gap-0.5">{[1,2,3,4,5,6].map(i => <div key={i} className="aspect-square bg-surface animate-pulse" />)}</div>
       ) : content && content.length > 0 ? (
