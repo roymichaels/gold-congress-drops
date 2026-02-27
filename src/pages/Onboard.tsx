@@ -56,6 +56,17 @@ const Onboard = () => {
     setSlug(generated);
   }, [storeName]);
 
+  // Check if platform admin
+  const { data: isPlatformAdmin = false } = useQuery({
+    queryKey: ["is_platform_admin", user?.id],
+    queryFn: async () => {
+      if (!user?.id) return false;
+      const { data } = await supabase.rpc("has_role", { _user_id: user.id, _role: "admin" });
+      return data === true;
+    },
+    enabled: !!user?.id,
+  });
+
   // Fetch crypto payment options
   const { data: cryptoOptions = [] } = useQuery({
     queryKey: ["crypto_payment_options"],
