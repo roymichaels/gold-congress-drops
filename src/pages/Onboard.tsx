@@ -57,7 +57,7 @@ const Onboard = () => {
   }, [storeName]);
 
   // Check if platform admin
-  const { data: isPlatformAdmin = false } = useQuery({
+  const { data: isPlatformAdmin = false, isLoading: adminLoading } = useQuery({
     queryKey: ["is_platform_admin", user?.id],
     queryFn: async () => {
       if (!user?.id) return false;
