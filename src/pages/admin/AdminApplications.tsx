@@ -245,6 +245,24 @@ const AdminApplications = () => {
       </header>
 
       <div className="container px-4 py-6 max-w-2xl mx-auto space-y-8">
+        {/* Admin Contact Settings */}
+        <section>
+          <h2 className="text-lg font-bold text-foreground mb-4">📩 הגדרות יצירת קשר לאישור</h2>
+          <div className="bg-surface border border-border/50 rounded-xl p-4 space-y-3">
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1 block">יוזר טלגרם לאישור</label>
+              <Input value={contactTelegram} onChange={e => setContactTelegram(e.target.value)} placeholder="@username" className="h-10 bg-muted border-border/50 rounded-lg" dir="ltr" />
+            </div>
+            <div>
+              <label className="text-sm font-medium text-foreground mb-1 block">הודעה שתוצג למשתמש</label>
+              <Textarea value={contactMessage} onChange={e => setContactMessage(e.target.value)} placeholder="לאחר התשלום, שלח הודעה ליוזר הבא..." className="bg-muted border-border/50 rounded-lg min-h-[60px]" />
+            </div>
+            <Button size="sm" onClick={saveSettings} disabled={savingSettings}>
+              {savingSettings ? "שומר..." : "שמור הגדרות"}
+            </Button>
+          </div>
+        </section>
+
         {/* Crypto Payment Options Section */}
         <section>
           <div className="flex items-center justify-between mb-4">
