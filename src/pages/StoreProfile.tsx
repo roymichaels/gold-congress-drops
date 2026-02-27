@@ -89,8 +89,10 @@ const StoreProfile = () => {
   const { getStoreItems } = useCart();
   const { isStoreAdmin } = useUserRole(store?.id);
   const [activeTab, setActiveTab] = useState<Tab>("grid");
-  const [selectedGroup, setSelectedGroup] = useState<string | null>(null); // group key or category id
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [selectedSubCategory, setSelectedSubCategory] = useState<string | null>(null);
+  const [showWizard, setShowWizard] = useState(false);
+  const [editingProduct, setEditingProduct] = useState<Product | null>(null);
 
   const { groups, standalone } = useMemo(() => {
     if (!categories) return { groups: [], standalone: [] };
