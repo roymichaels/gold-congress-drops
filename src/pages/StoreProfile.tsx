@@ -6,8 +6,77 @@ import { useStore, useCategories, useProducts, useStoreContent } from "@/hooks/u
 import { useCart } from "@/contexts/CartContext";
 import congressLogo1 from "@/assets/congress-logo-1.jpg";
 import congressLogo2 from "@/assets/congress-logo-2.jpg";
+import type { Category } from "@/lib/api";
 
 type Tab = "grid" | "reels" | "info";
+
+// Define category groups — parent categories that contain subcategories
+interface CategoryGroup {
+  key: string;
+  label: string;
+  /** Category IDs that belong to this group (subcategories) */
+  categoryIds: string[];
+  /** Labels for subcategory tabs */
+  subcategories: { id: string; label: string }[];
+}
+
+/**
+ * Build category groups from flat category list.
+ * Groups together categories that share a common parent concept.
+ */
+const buildCategoryGroups = (categories: Category[]): {
+  groups: CategoryGroup[];
+  standalone: Category[];
+} => {
+  const byId = new Map(categories.map(c => [c.id, c]));
+  const used = new Set<string>();
+
+  // Define known groupings by english name patterns
+  const groupDefs: { key: string; label: string; matches: (c: Category) => boolean }[] = [
+    {
+      key: "top",
+      label: "טופ מיובא",
+      matches: c => {
+        const en = (c.name_en ?? "").toUpperCase();
+        return en.includes("TOP") && (en.includes("LARGE") || en.includes("MEDIUM") || en.includes("SMALL") || en === "TOP IMPORTED");
+      },
+    },
+    {
+      key: "boutique",
+      label: "בוטיק",
+      matches: c => {
+        const en = (c.name_en ?? "").toUpperCase();
+        return en.includes("BOUTIQUE") || en === "SMALL BOUTIQUE";
+      },
+    },
+    {
+      key: "vapes",
+      label: "וייפ",
+      matches: c => {
+        const en = (c.name_en ?? "").toUpperCase();
+        return en.includes("VAPE") || en === "CARTS" || en === "2ML VAPES";
+      },
+    },
+  ];
+
+  const groups: CategoryGroup[] = [];
+
+  for (const def of groupDefs) {
+    const matched = categories.filter(c => def.matches(c));
+    if (matched.length > 1) {
+      groups.push({
+        key: def.key,
+        label: def.label,
+        categoryIds: matched.map(c => c.id),
+        subcategories: matched.map(c => ({ id: c.id, label: c.name })),
+      });
+      matched.forEach(c => used.add(c.id));
+    }
+  }
+
+  const standalone = categories.filter(c => !used.has(c.id));
+  return { groups, standalone };
+};
 
 const StoreProfile = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -17,13 +86,35 @@ const StoreProfile = () => {
   const { data: content } = useStoreContent(store?.id ?? "");
   const { getStoreItems } = useCart();
   const [activeTab, setActiveTab] = useState<Tab>("grid");
-  const [selectedCategory, setSelectedCategory] = useState<string | null>(null);
+  const [selectedGroup, setSelectedGroup] = useState<string | null>(null); // group key or category id
+  const [selectedSubCategory, setSelectedSubCategory] = useState<string | null>(null);
+
+  const { groups, standalone } = useMemo(() => {
+    if (!categories) return { groups: [], standalone: [] };
+    return buildCategoryGroups(categories);
+  }, [categories]);
+
+  // Find active group (if any)
+  const activeGroup = groups.find(g => g.key === selectedGroup);
+
+  // Determine which category IDs to filter by
+  const activeCategoryIds = useMemo(() => {
+    if (!selectedGroup) return null; // show all
+    if (activeGroup) {
+      // If a subcategory is selected within the group, filter to just that
+      if (selectedSubCategory) return [selectedSubCategory];
+      // Otherwise show all subcategories of the group
+      return activeGroup.categoryIds;
+    }
+    // It's a standalone category id
+    return [selectedGroup];
+  }, [selectedGroup, activeGroup, selectedSubCategory]);
 
   const filteredProducts = useMemo(() => {
     if (!products) return [];
-    if (!selectedCategory) return products;
-    return products.filter(p => p.category_id === selectedCategory);
-  }, [products, selectedCategory]);
+    if (!activeCategoryIds) return products;
+    return products.filter(p => p.category_id && activeCategoryIds.includes(p.category_id));
+  }, [products, activeCategoryIds]);
 
   const cartItemCount = store ? getStoreItems(store.id).length : 0;
 
@@ -43,6 +134,11 @@ const StoreProfile = () => {
       };
     }
   }, [store]);
+
+  // Reset subcategory when group changes
+  useEffect(() => {
+    setSelectedSubCategory(null);
+  }, [selectedGroup]);
 
   const isCongress = slug === "congress";
   const logoUrl = store?.logo_url ?? (isCongress ? congressLogo1 : null);
@@ -82,7 +178,6 @@ const StoreProfile = () => {
       {/* Profile header — Instagram style */}
       <section className="px-4 pt-4">
         <div className="flex items-center gap-4 mb-4">
-          {/* Avatar */}
           <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-primary/50 shrink-0">
             {logoUrl ? (
               <img src={logoUrl} alt={storeName} className="w-full h-full object-cover" />
@@ -92,8 +187,6 @@ const StoreProfile = () => {
               </div>
             )}
           </div>
-
-          {/* Stats */}
           <div className="flex-1 flex justify-around text-center">
             <div>
               <p className="font-bold text-lg">{products?.length ?? 0}</p>
@@ -110,13 +203,11 @@ const StoreProfile = () => {
           </div>
         </div>
 
-        {/* Name & Bio */}
         <div className="mb-3">
           <p className="font-bold text-sm">{storeName}</p>
           <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio}</p>
         </div>
 
-        {/* Action buttons — Instagram style */}
         <div className="flex gap-2 mb-4">
           <Link
             to={`/store/${slug}/cart`}
@@ -138,23 +229,40 @@ const StoreProfile = () => {
       </section>
 
       {/* Category highlights — Instagram stories style */}
-      {categories && categories.length > 0 && (
+      {(groups.length > 0 || standalone.length > 0) && (
         <section className="px-4 mb-4">
           <div className="flex gap-4 overflow-x-auto pb-2 scrollbar-hide">
+            {/* "All" button */}
             <button
-              onClick={() => setSelectedCategory(null)}
-              className={`flex flex-col items-center gap-1 shrink-0 ${!selectedCategory ? "opacity-100" : "opacity-60"}`}
+              onClick={() => setSelectedGroup(null)}
+              className={`flex flex-col items-center gap-1 shrink-0 transition-opacity ${!selectedGroup ? "opacity-100" : "opacity-60"}`}
             >
               <div className="w-16 h-16 rounded-full bg-surface border-2 border-primary/50 flex items-center justify-center text-xs font-bold">
                 הכל
               </div>
               <span className="text-[10px] text-muted-foreground">הכל</span>
             </button>
-            {categories.map(cat => (
+
+            {/* Groups (parent categories with subcategories) */}
+            {groups.map(group => (
+              <button
+                key={group.key}
+                onClick={() => setSelectedGroup(selectedGroup === group.key ? null : group.key)}
+                className={`flex flex-col items-center gap-1 shrink-0 transition-opacity ${selectedGroup === group.key ? "opacity-100" : "opacity-60"}`}
+              >
+                <div className="w-16 h-16 rounded-full bg-surface border-2 border-primary/50 flex items-center justify-center text-xs font-bold">
+                  {group.label.slice(0, 3)}
+                </div>
+                <span className="text-[10px] text-muted-foreground max-w-16 truncate">{group.label}</span>
+              </button>
+            ))}
+
+            {/* Standalone categories */}
+            {standalone.map(cat => (
               <button
                 key={cat.id}
-                onClick={() => setSelectedCategory(cat.id === selectedCategory ? null : cat.id)}
-                className={`flex flex-col items-center gap-1 shrink-0 ${selectedCategory === cat.id ? "opacity-100" : "opacity-60"}`}
+                onClick={() => setSelectedGroup(selectedGroup === cat.id ? null : cat.id)}
+                className={`flex flex-col items-center gap-1 shrink-0 transition-opacity ${selectedGroup === cat.id ? "opacity-100" : "opacity-60"}`}
               >
                 <div className="w-16 h-16 rounded-full overflow-hidden border-2 border-primary/50">
                   {cat.image_url ? (
@@ -172,30 +280,54 @@ const StoreProfile = () => {
         </section>
       )}
 
-      {/* Tab bar — Instagram style */}
+      {/* Tab bar — shows subcategory tabs when a group is selected, otherwise shows info/grid/reels */}
       <div className="flex border-b border-border/50">
-        <button
-          onClick={() => setActiveTab("grid")}
-          className={`flex-1 py-3 flex justify-center border-b-2 transition-colors ${activeTab === "grid" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
-        >
-          <Grid3X3 className="w-5 h-5" />
-        </button>
-        <button
-          onClick={() => setActiveTab("reels")}
-          className={`flex-1 py-3 flex justify-center border-b-2 transition-colors ${activeTab === "reels" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
-        >
-          <Film className="w-5 h-5" />
-        </button>
-        <button
-          onClick={() => setActiveTab("info")}
-          className={`flex-1 py-3 flex justify-center border-b-2 transition-colors ${activeTab === "info" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
-        >
-          <Info className="w-5 h-5" />
-        </button>
+        {activeGroup ? (
+          // Subcategory tabs for the selected group
+          <>
+            {activeGroup.subcategories.map(sub => (
+              <button
+                key={sub.id}
+                onClick={() => setSelectedSubCategory(selectedSubCategory === sub.id ? null : sub.id)}
+                className={`flex-1 py-3 text-xs font-medium text-center border-b-2 transition-colors ${
+                  selectedSubCategory === sub.id
+                    ? "border-foreground text-foreground"
+                    : !selectedSubCategory
+                    ? "border-transparent text-muted-foreground/80"
+                    : "border-transparent text-muted-foreground"
+                }`}
+              >
+                {sub.label}
+              </button>
+            ))}
+          </>
+        ) : (
+          // Default Instagram-style tabs
+          <>
+            <button
+              onClick={() => setActiveTab("grid")}
+              className={`flex-1 py-3 flex justify-center border-b-2 transition-colors ${activeTab === "grid" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
+            >
+              <Grid3X3 className="w-5 h-5" />
+            </button>
+            <button
+              onClick={() => setActiveTab("reels")}
+              className={`flex-1 py-3 flex justify-center border-b-2 transition-colors ${activeTab === "reels" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
+            >
+              <Film className="w-5 h-5" />
+            </button>
+            <button
+              onClick={() => setActiveTab("info")}
+              className={`flex-1 py-3 flex justify-center border-b-2 transition-colors ${activeTab === "info" ? "border-foreground text-foreground" : "border-transparent text-muted-foreground"}`}
+            >
+              <Info className="w-5 h-5" />
+            </button>
+          </>
+        )}
       </div>
 
       {/* Content */}
-      {activeTab === "grid" && (
+      {(activeTab === "grid" || activeGroup) && (
         <div className="grid grid-cols-3 gap-0.5">
           {filteredProducts.length > 0 ? (
             filteredProducts.map((product, i) => (
@@ -224,7 +356,6 @@ const StoreProfile = () => {
                         )}
                       </div>
                     )}
-                    {/* Hover overlay */}
                     <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
                       <span className="text-white text-xs font-bold">{product.name}</span>
                     </div>
@@ -241,14 +372,14 @@ const StoreProfile = () => {
         </div>
       )}
 
-      {activeTab === "reels" && (
+      {activeTab === "reels" && !activeGroup && (
         <div className="py-20 text-center text-muted-foreground">
           <Film className="w-12 h-12 mx-auto mb-3 opacity-30" />
           <p className="text-sm">אין תוכן עדיין</p>
         </div>
       )}
 
-      {activeTab === "info" && (
+      {activeTab === "info" && !activeGroup && (
         <div className="p-4 space-y-4">
           <div className="bg-surface rounded-xl p-4">
             <h3 className="font-bold mb-2">אודות</h3>
