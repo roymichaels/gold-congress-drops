@@ -388,7 +388,7 @@ const StoreProfile = () => {
             <div className="col-span-3 py-20 text-center text-muted-foreground">
               <p className="text-sm">אין מוצרים עדיין</p>
               {isStoreAdmin ? (
-                <button onClick={() => { setEditingProduct(null); setShowWizard(true); }} className="text-primary text-xs mt-1 hover:underline">
+                <button onClick={() => setShowWizard(true)} className="text-primary text-xs mt-1 hover:underline">
                   + הוסף מוצר ראשון
                 </button>
               ) : (
