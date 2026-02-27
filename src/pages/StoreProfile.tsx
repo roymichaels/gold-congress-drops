@@ -164,7 +164,12 @@ const StoreProfile = () => {
             <ArrowRight className="w-5 h-5" />
           </Link>
           <h1 className="font-bold text-lg">{storeName}</h1>
-          <div className="flex gap-3">
+          <div className="flex gap-3 items-center">
+            {isStoreAdmin && (
+              <Link to={`/store/${slug}/admin`} className="text-muted-foreground hover:text-foreground">
+                <Settings className="w-5 h-5" />
+              </Link>
+            )}
             {cartItemCount > 0 && (
               <Link to={`/store/${slug}/cart`} className="relative text-foreground">
                 <ShoppingBag className="w-5 h-5" />
