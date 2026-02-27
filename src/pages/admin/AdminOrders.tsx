@@ -1,12 +1,13 @@
 import { useState } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowRight, Clock, Package, Truck, CheckCircle, XCircle } from "lucide-react";
+import { ArrowRight, Clock, Package, Truck, CheckCircle, XCircle, ChevronDown, ChevronUp } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
 import { adminGetStoreOrders, adminUpdateOrderStatus } from "@/lib/adminApi";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { useToast } from "@/hooks/use-toast";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useAuth } from "@/contexts/AuthContext";
+import { supabase } from "@/integrations/supabase/client";
 import type { Order } from "@/lib/api";
 
 const statusConfig: Record<string, { label: string; color: string; icon: any }> = {
@@ -32,6 +33,22 @@ const AdminOrders = () => {
   const { user, loading: authLoading } = useAuth();
   const { isStoreAdmin, isPlatformAdmin } = useUserRole(store?.id);
   const [filter, setFilter] = useState<string>("all");
+  const [expandedOrder, setExpandedOrder] = useState<string | null>(null);
+
+  // Fetch order items + product names for expanded order
+  const { data: orderItems } = useQuery({
+    queryKey: ["admin-order-items", expandedOrder],
+    queryFn: async () => {
+      if (!expandedOrder) return [];
+      const { data: items, error } = await supabase
+        .from("order_items")
+        .select("*, products(name, name_en)")
+        .eq("order_id", expandedOrder);
+      if (error) throw error;
+      return items ?? [];
+    },
+    enabled: !!expandedOrder,
+  });
 
   // Auth guard
   if (authLoading || storeLoading) {
@@ -63,6 +80,7 @@ const AdminOrders = () => {
   };
 
   const cancelOrder = async (order: Order) => {
+    if (!confirm("לבטל את ההזמנה?")) return;
     try {
       await adminUpdateOrderStatus(order.id, "cancelled");
       queryClient.invalidateQueries({ queryKey: ["admin-orders"] });
@@ -98,6 +116,7 @@ const AdminOrders = () => {
             const cfg = statusConfig[order.status];
             const Icon = cfg.icon;
             const canAdvance = statusFlow.indexOf(order.status) >= 0 && statusFlow.indexOf(order.status) < statusFlow.length - 1;
+            const isExpanded = expandedOrder === order.id;
             return (
               <div key={order.id} className="bg-surface rounded-xl p-4 space-y-3">
                 <div className="flex justify-between items-start">
@@ -114,6 +133,29 @@ const AdminOrders = () => {
                   <p>📞 {order.contact_phone}</p>
                   {order.notes && <p>📝 {order.notes}</p>}
                 </div>
+
+                {/* Expandable order items */}
+                <button
+                  onClick={() => setExpandedOrder(isExpanded ? null : order.id)}
+                  className="flex items-center gap-1 text-xs text-primary hover:underline"
+                >
+                  {isExpanded ? <ChevronUp className="w-3 h-3" /> : <ChevronDown className="w-3 h-3" />}
+                  {isExpanded ? "הסתר פריטים" : "הצג פריטים"}
+                </button>
+
+                {isExpanded && orderItems && (
+                  <div className="bg-background/50 rounded-lg p-2 space-y-1">
+                    {orderItems.map((item: any) => (
+                      <div key={item.id} className="flex justify-between text-xs">
+                        <span className="text-foreground">
+                          {(item.products as any)?.name ?? "מוצר"} {item.tier_label ? `· ${item.tier_label}` : ""} ×{item.quantity}
+                        </span>
+                        <span className="text-muted-foreground">₪{(item.quantity * item.unit_price).toFixed(0)}</span>
+                      </div>
+                    ))}
+                  </div>
+                )}
+
                 {order.status !== "delivered" && order.status !== "cancelled" && (
                   <div className="flex gap-2">
                     {canAdvance && (
