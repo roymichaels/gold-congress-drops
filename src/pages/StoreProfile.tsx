@@ -190,8 +190,8 @@ const StoreProfile = () => {
       {/* Profile header — Instagram style with big avatar on top */}
       <section className="px-4 pt-4">
         {/* Big centered profile picture */}
-        <div className="flex justify-center mb-4">
-          <div className="w-28 h-28 rounded-full overflow-hidden border-[3px] border-primary/60 shrink-0 shadow-lg">
+        <div className="flex justify-center mb-6 pt-6">
+          <div className="w-[17.5rem] h-[17.5rem] rounded-full overflow-hidden border-4 border-primary/60 shrink-0 shadow-xl p-1">
             {logoUrl ? (
               <img src={logoUrl} alt={storeName} className="w-full h-full object-cover" />
             ) : (
