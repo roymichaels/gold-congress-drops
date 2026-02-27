@@ -8,7 +8,7 @@ import { useUserRole } from "@/hooks/useUserRole";
 import ProductWizard from "@/components/ProductWizard";
 import congressLogo1 from "@/assets/congress-logo-1.jpg";
 import congressLogo2 from "@/assets/congress-logo-2.jpg";
-import type { Category, Product } from "@/lib/api";
+import type { Category } from "@/lib/api";
 
 type Tab = "grid" | "reels" | "info";
 
