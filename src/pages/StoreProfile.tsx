@@ -187,32 +187,36 @@ const StoreProfile = () => {
         </div>
       </header>
 
-      {/* Profile header — Instagram style */}
+      {/* Profile header — Instagram style with big avatar on top */}
       <section className="px-4 pt-4">
-        <div className="flex items-center gap-4 mb-4">
-          <div className="w-20 h-20 rounded-full overflow-hidden border-2 border-primary/50 shrink-0">
+        {/* Big centered profile picture */}
+        <div className="flex justify-center mb-4">
+          <div className="w-28 h-28 rounded-full overflow-hidden border-[3px] border-primary/60 shrink-0 shadow-lg">
             {logoUrl ? (
               <img src={logoUrl} alt={storeName} className="w-full h-full object-cover" />
             ) : (
-              <div className="w-full h-full bg-surface flex items-center justify-center text-2xl font-bold text-muted-foreground">
+              <div className="w-full h-full bg-surface flex items-center justify-center text-3xl font-bold text-muted-foreground">
                 {storeName?.[0]}
               </div>
             )}
           </div>
-          <div className="flex-1 flex justify-around text-center">
-            <div>
-              <p className="font-bold text-lg">{products?.length ?? 0}</p>
-              <p className="text-xs text-muted-foreground">מוצרים</p>
-            </div>
-            <div>
-              <p className="font-bold text-lg">{categories?.length ?? 0}</p>
-              <p className="text-xs text-muted-foreground">קטגוריות</p>
-            </div>
-            <div>
-              <p className="font-bold text-lg">{content?.length ?? 0}</p>
-              <p className="text-xs text-muted-foreground">פוסטים</p>
-            </div>
+        </div>
+
+        {/* Stats row */}
+        <div className="flex justify-around text-center mb-4">
+          <div>
+            <p className="font-bold text-lg">{products?.length ?? 0}</p>
+            <p className="text-xs text-muted-foreground">מוצרים</p>
           </div>
+          <div>
+            <p className="font-bold text-lg">{categories?.length ?? 0}</p>
+            <p className="text-xs text-muted-foreground">קטגוריות</p>
+          </div>
+          <div>
+            <p className="font-bold text-lg">{content?.length ?? 0}</p>
+            <p className="text-xs text-muted-foreground">פוסטים</p>
+          </div>
+        </div>
         </div>
 
         <div className="mb-3">

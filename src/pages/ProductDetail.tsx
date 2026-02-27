@@ -66,10 +66,14 @@ const ProductDetail = () => {
         </div>
       </header>
 
-      {/* Image gallery */}
+      {/* Media gallery */}
       <div className="aspect-square bg-surface relative overflow-hidden">
         {product.images?.length > 0 ? (
-          <img src={product.images[activeImage]} alt={product.name} className="w-full h-full object-cover" />
+          /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(product.images[activeImage]) ? (
+            <video src={product.images[activeImage]} className="w-full h-full object-cover" controls autoPlay muted loop />
+          ) : (
+            <img src={product.images[activeImage]} alt={product.name} className="w-full h-full object-cover" />
+          )
         ) : (
           <div className="w-full h-full flex items-center justify-center text-3xl font-bold text-muted-foreground">{product.name[0]}</div>
         )}
