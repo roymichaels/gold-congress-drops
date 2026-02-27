@@ -352,11 +352,20 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
               className="p-4 space-y-5"
             >
               {/* Mini preview */}
-              {allImages.length > 0 && (
+              {allMedia.length > 0 && (
                 <div className="flex gap-2 overflow-x-auto pb-1">
-                  {allImages.map((img, i) => (
-                    <div key={i} className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-surface">
-                      <img src={img.url} alt="" className="w-full h-full object-cover" />
+                  {allMedia.map((media, i) => (
+                    <div key={i} className="w-20 h-20 rounded-xl overflow-hidden shrink-0 bg-surface relative">
+                      {media.video ? (
+                        <>
+                          <video src={media.url} className="w-full h-full object-cover" muted />
+                          <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                            <Video className="w-4 h-4 text-white" />
+                          </div>
+                        </>
+                      ) : (
+                        <img src={media.url} alt="" className="w-full h-full object-cover" />
+                      )}
                     </div>
                   ))}
                 </div>
