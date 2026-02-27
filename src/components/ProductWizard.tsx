@@ -290,15 +290,24 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
 
               {/* Thumbnail strip + add button */}
               <div className="flex gap-2 p-3 overflow-x-auto">
-                {allImages.map((img, i) => (
+                {allMedia.map((media, i) => (
                   <button
                     key={i}
                     onClick={() => setActivePreview(i)}
-                    className={`w-16 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition-colors ${
+                    className={`w-16 h-16 rounded-lg overflow-hidden shrink-0 border-2 transition-colors relative ${
                       i === activePreview ? "border-primary" : "border-transparent"
                     }`}
                   >
-                    <img src={img.url} alt="" className="w-full h-full object-cover" />
+                    {media.video ? (
+                      <>
+                        <video src={media.url} className="w-full h-full object-cover" muted />
+                        <div className="absolute inset-0 flex items-center justify-center bg-black/30">
+                          <Video className="w-4 h-4 text-white" />
+                        </div>
+                      </>
+                    ) : (
+                      <img src={media.url} alt="" className="w-full h-full object-cover" />
+                    )}
                   </button>
                 ))}
                 <button
@@ -310,7 +319,7 @@ const ProductWizard = ({ storeId, categories, onClose, editProduct, editTiers }:
                 <input
                   ref={fileInputRef}
                   type="file"
-                  accept="image/*"
+                  accept="image/*,video/*"
                   multiple
                   className="hidden"
                   onChange={handleFilePick}
