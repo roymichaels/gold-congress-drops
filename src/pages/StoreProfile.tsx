@@ -1,13 +1,14 @@
 import { useState, useMemo, useEffect } from "react";
 import { useParams, Link } from "react-router-dom";
-import { motion } from "framer-motion";
-import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Settings } from "lucide-react";
-import { useStore, useCategories, useProducts, useStoreContent } from "@/hooks/useStoreData";
+import { motion, AnimatePresence } from "framer-motion";
+import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Plus, Edit2 } from "lucide-react";
+import { useStore, useCategories, useProducts, useStoreContent, usePriceTiers } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
+import ProductWizard from "@/components/ProductWizard";
 import congressLogo1 from "@/assets/congress-logo-1.jpg";
 import congressLogo2 from "@/assets/congress-logo-2.jpg";
-import type { Category } from "@/lib/api";
+import type { Category, Product } from "@/lib/api";
 
 type Tab = "grid" | "reels" | "info";
 
