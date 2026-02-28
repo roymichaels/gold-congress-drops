@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
 import { ArrowRight, Save, Palette, MessageCircle, X, Plus, Wallet, Trash2 } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
-import { adminUpdateStore, uploadImage } from "@/lib/adminApi";
+import { adminUpdateStore, uploadImage, adminGetStorePaymentOptions, adminCreateStorePaymentOption, adminUpdateStorePaymentOption, adminDeleteStorePaymentOption } from "@/lib/adminApi";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
