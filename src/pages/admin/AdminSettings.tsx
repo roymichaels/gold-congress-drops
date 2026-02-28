@@ -319,6 +319,36 @@ const AdminSettings = () => {
           </div>
         </section>
 
+        {/* Crypto Payment Options */}
+        <section className="space-y-3">
+          <h3 className="font-bold text-sm flex items-center gap-2"><Wallet className="w-4 h-4" /> אפשרויות תשלום קריפטו</h3>
+          
+          {paymentOptions.map((opt: any) => (
+            <div key={opt.id} className="bg-surface rounded-xl p-3 flex items-center gap-3">
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-sm">{opt.coin_name} <span className="text-muted-foreground font-normal">({opt.network})</span></p>
+                <p className="text-xs text-muted-foreground truncate" dir="ltr">{opt.wallet_address}</p>
+              </div>
+              <Switch checked={opt.is_active} onCheckedChange={() => handleTogglePaymentOption(opt.id, opt.is_active)} />
+              <button onClick={() => handleDeletePaymentOption(opt.id)} className="text-muted-foreground hover:text-destructive">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+
+          <div className="bg-surface rounded-xl p-4 space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">הוסף אפשרות חדשה</p>
+            <div className="flex gap-2">
+              <Input placeholder="מטבע (BTC, ETH...)" value={newCoin} onChange={e => setNewCoin(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
+              <Input placeholder="רשת (TRC20, ERC20...)" value={newNetwork} onChange={e => setNewNetwork(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
+            </div>
+            <Input placeholder="כתובת ארנק" value={newWallet} onChange={e => setNewWallet(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
+            <Button onClick={handleAddPaymentOption} variant="outline" size="sm" className="w-full" disabled={!newCoin.trim() || !newNetwork.trim() || !newWallet.trim()}>
+              <Plus className="w-4 h-4 ml-1" /> הוסף
+            </Button>
+          </div>
+        </section>
+
         {/* Theme */}
         <section className="space-y-3">
           <h3 className="font-bold text-sm flex items-center gap-2"><Palette className="w-4 h-4" /> ערכת נושא</h3>
