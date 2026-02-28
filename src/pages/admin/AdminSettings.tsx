@@ -46,6 +46,46 @@ const AdminSettings = () => {
   const [deliveryZones, setDeliveryZones] = useState<string[]>([]);
   const [newZone, setNewZone] = useState("");
   const [saving, setSaving] = useState(false);
+  const [newCoin, setNewCoin] = useState("");
+  const [newNetwork, setNewNetwork] = useState("");
+  const [newWallet, setNewWallet] = useState("");
+
+  const { data: paymentOptions = [], refetch: refetchPayments } = useQuery({
+    queryKey: ["store_payment_options", store?.id],
+    queryFn: () => adminGetStorePaymentOptions(store!.id),
+    enabled: !!store?.id,
+  });
+
+  const handleAddPaymentOption = async () => {
+    if (!store || !newCoin.trim() || !newNetwork.trim() || !newWallet.trim()) return;
+    try {
+      await adminCreateStorePaymentOption({ store_id: store.id, coin_name: newCoin.trim(), network: newNetwork.trim(), wallet_address: newWallet.trim() });
+      setNewCoin(""); setNewNetwork(""); setNewWallet("");
+      refetchPayments();
+      toast({ title: "אפשרות תשלום נוספה" });
+    } catch (err: any) {
+      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+    }
+  };
+
+  const handleTogglePaymentOption = async (id: string, isActive: boolean) => {
+    try {
+      await adminUpdateStorePaymentOption(id, { is_active: !isActive });
+      refetchPayments();
+    } catch (err: any) {
+      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+    }
+  };
+
+  const handleDeletePaymentOption = async (id: string) => {
+    try {
+      await adminDeleteStorePaymentOption(id);
+      refetchPayments();
+      toast({ title: "אפשרות תשלום נמחקה" });
+    } catch (err: any) {
+      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+    }
+  };
 
   useEffect(() => {
     if (store) {
