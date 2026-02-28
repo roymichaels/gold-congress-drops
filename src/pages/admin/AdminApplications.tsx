@@ -108,6 +108,20 @@ const AdminApplications = () => {
     enabled: isPlatformAdmin,
   });
 
+  // Fetch all stores
+  const { data: allStores = [] } = useQuery({
+    queryKey: ["admin_all_stores"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("id, name, slug, logo_url, is_active, created_at, bio, contact_phone, contact_telegram")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
+    },
+    enabled: isPlatformAdmin,
+  });
+
   // Fetch platform settings
   const { data: platformSettings } = useQuery({
     queryKey: ["platform_settings"],
