@@ -277,10 +277,11 @@ const AdminApplications = () => {
 
       <div className="container px-4 py-6 max-w-2xl mx-auto">
         <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl">
-          <TabsList className="w-full grid grid-cols-3 mb-6">
+          <TabsList className="w-full grid grid-cols-4 mb-6">
             <TabsTrigger value="applications" className="text-xs">
               בקשות {pendingApps.length > 0 && `(${pendingApps.length})`}
             </TabsTrigger>
+            <TabsTrigger value="stores" className="text-xs">חנויות ({allStores.length})</TabsTrigger>
             <TabsTrigger value="payments" className="text-xs">תשלומים</TabsTrigger>
             <TabsTrigger value="settings" className="text-xs">הגדרות</TabsTrigger>
           </TabsList>
