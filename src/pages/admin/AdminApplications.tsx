@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, X, Clock, Loader2, Plus, Trash2, ExternalLink, Image, MessageSquare, Hash, User, Store, CreditCard } from "lucide-react";
+import { ArrowRight, Check, X, Clock, Loader2, Plus, Trash2, ExternalLink, Image, MessageSquare, Hash, User, Store, CreditCard, Eye, Settings, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
