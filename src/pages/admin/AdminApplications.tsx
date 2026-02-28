@@ -2,7 +2,7 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, X, Clock, Loader2, Plus, Trash2, ExternalLink, Image, MessageSquare, Hash, User, Store, CreditCard } from "lucide-react";
+import { ArrowRight, Check, X, Clock, Loader2, Plus, Trash2, ExternalLink, Image, MessageSquare, Hash, User, Store, CreditCard, Eye, Settings, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
 import { Button } from "@/components/ui/button";
@@ -104,6 +104,20 @@ const AdminApplications = () => {
       const { data, error } = await supabase.from("crypto_payment_options").select("*").order("created_at");
       if (error) throw error;
       return data as CryptoOption[];
+    },
+    enabled: isPlatformAdmin,
+  });
+
+  // Fetch all stores
+  const { data: allStores = [] } = useQuery({
+    queryKey: ["admin_all_stores"],
+    queryFn: async () => {
+      const { data, error } = await supabase
+        .from("stores")
+        .select("id, name, slug, logo_url, is_active, created_at, bio, contact_phone, contact_telegram")
+        .order("created_at", { ascending: false });
+      if (error) throw error;
+      return data ?? [];
     },
     enabled: isPlatformAdmin,
   });
@@ -263,10 +277,11 @@ const AdminApplications = () => {
 
       <div className="container px-4 py-6 max-w-2xl mx-auto">
         <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl">
-          <TabsList className="w-full grid grid-cols-3 mb-6">
+          <TabsList className="w-full grid grid-cols-4 mb-6">
             <TabsTrigger value="applications" className="text-xs">
               בקשות {pendingApps.length > 0 && `(${pendingApps.length})`}
             </TabsTrigger>
+            <TabsTrigger value="stores" className="text-xs">חנויות ({allStores.length})</TabsTrigger>
             <TabsTrigger value="payments" className="text-xs">תשלומים</TabsTrigger>
             <TabsTrigger value="settings" className="text-xs">הגדרות</TabsTrigger>
           </TabsList>
@@ -327,6 +342,56 @@ const AdminApplications = () => {
                   </div>
                 )}
               </>
+            )}
+          </TabsContent>
+
+          {/* === Stores Tab === */}
+          <TabsContent value="stores" className="space-y-4">
+            {allStores.length === 0 ? (
+              <div className="text-center py-16">
+                <Store className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="text-muted-foreground">אין חנויות עדיין</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {allStores.map(store => (
+                  <div key={store.id} className="flex items-center gap-3 bg-card border border-border/50 rounded-xl p-4 hover:border-primary/40 transition-all">
+                    {store.logo_url ? (
+                      <img src={store.logo_url} className="w-10 h-10 rounded-lg object-cover shrink-0" alt="" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center text-lg font-bold text-muted-foreground shrink-0">
+                        {store.name?.[0] || "?"}
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-foreground text-sm truncate">{store.name}</p>
+                      <p className="text-xs text-muted-foreground font-mono truncate" dir="ltr">/store/{store.slug}</p>
+                      {store.bio && <p className="text-xs text-muted-foreground mt-0.5 truncate">{store.bio}</p>}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge variant={store.is_active ? "default" : "secondary"} className="text-[10px]">
+                        {store.is_active ? "פעיל" : "לא פעיל"}
+                      </Badge>
+                      <a
+                        href={`/store/${store.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-muted-foreground hover:text-foreground"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </a>
+                      <a
+                        href={`/store/${store.slug}/admin`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-muted-foreground hover:text-primary"
+                      >
+                        <Settings className="w-4 h-4" />
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
             )}
           </TabsContent>
 
