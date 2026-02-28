@@ -345,6 +345,56 @@ const AdminApplications = () => {
             )}
           </TabsContent>
 
+          {/* === Stores Tab === */}
+          <TabsContent value="stores" className="space-y-4">
+            {allStores.length === 0 ? (
+              <div className="text-center py-16">
+                <Store className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
+                <p className="text-muted-foreground">אין חנויות עדיין</p>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {allStores.map(store => (
+                  <div key={store.id} className="flex items-center gap-3 bg-card border border-border/50 rounded-xl p-4 hover:border-primary/40 transition-all">
+                    {store.logo_url ? (
+                      <img src={store.logo_url} className="w-10 h-10 rounded-lg object-cover shrink-0" alt="" />
+                    ) : (
+                      <div className="w-10 h-10 rounded-lg bg-muted flex items-center justify-center text-lg font-bold text-muted-foreground shrink-0">
+                        {store.name?.[0] || "?"}
+                      </div>
+                    )}
+                    <div className="flex-1 min-w-0">
+                      <p className="font-bold text-foreground text-sm truncate">{store.name}</p>
+                      <p className="text-xs text-muted-foreground font-mono truncate" dir="ltr">/store/{store.slug}</p>
+                      {store.bio && <p className="text-xs text-muted-foreground mt-0.5 truncate">{store.bio}</p>}
+                    </div>
+                    <div className="flex items-center gap-2 shrink-0">
+                      <Badge variant={store.is_active ? "default" : "secondary"} className="text-[10px]">
+                        {store.is_active ? "פעיל" : "לא פעיל"}
+                      </Badge>
+                      <a
+                        href={`/store/${store.slug}`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-muted-foreground hover:text-foreground"
+                      >
+                        <Eye className="w-4 h-4" />
+                      </a>
+                      <a
+                        href={`/store/${store.slug}/admin`}
+                        target="_blank"
+                        rel="noopener noreferrer"
+                        className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-muted-foreground hover:text-primary"
+                      >
+                        <Settings className="w-4 h-4" />
+                      </a>
+                    </div>
+                  </div>
+                ))}
+              </div>
+            )}
+          </TabsContent>
+
           {/* === Payments Tab === */}
           <TabsContent value="payments" className="space-y-4">
             <div className="flex items-center justify-between">
