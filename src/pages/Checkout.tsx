@@ -1,16 +1,17 @@
-import { useState } from "react";
+import { useState, useEffect } from "react";
 import { useParams, Link, useNavigate } from "react-router-dom";
-import { ArrowRight } from "lucide-react";
+import { ArrowRight, Copy, Check } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useAuth } from "@/contexts/AuthContext";
 import { useStoreTheme } from "@/hooks/useStoreTheme";
-import { createOrder } from "@/lib/api";
+import { createOrder, getStorePaymentOptions, StorePaymentOption } from "@/lib/api";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { useToast } from "@/hooks/use-toast";
 import { addressSchema, phoneSchema, notesSchema } from "@/lib/validation";
+import { useQuery } from "@tanstack/react-query";
 
 const Checkout = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -26,11 +27,30 @@ const Checkout = () => {
   const [notes, setNotes] = useState("");
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
+  const [selectedPaymentId, setSelectedPaymentId] = useState<string | null>(null);
+  const [copiedAddress, setCopiedAddress] = useState(false);
+
+  const { data: paymentOptions = [] } = useQuery({
+    queryKey: ["store_payment_options", store?.id],
+    queryFn: () => getStorePaymentOptions(store!.id),
+    enabled: !!store?.id,
+  });
+
+  // Auto-select if only one option
+  useEffect(() => {
+    if (paymentOptions.length === 1 && !selectedPaymentId) {
+      setSelectedPaymentId(paymentOptions[0].id);
+    }
+  }, [paymentOptions, selectedPaymentId]);
+
+  const selectedPayment = paymentOptions.find(p => p.id === selectedPaymentId);
 
   const items = store ? getStoreItems(store.id) : [];
   const subtotal = store ? getStoreTotal(store.id) : 0;
   const deliveryFee = store?.delivery_fee ?? 0;
   const total = subtotal + deliveryFee;
+
+  const hasCryptoOptions = paymentOptions.length > 0;
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
@@ -40,8 +60,16 @@ const Checkout = () => {
     if (!pRes.success || !phone.trim()) errs.phone = "מספר טלפון נדרש";
     const nRes = notesSchema.safeParse(notes);
     if (!nRes.success) errs.notes = nRes.error.errors[0].message;
+    if (hasCryptoOptions && !selectedPaymentId) errs.payment = "יש לבחור אמצעי תשלום";
     setErrors(errs);
     return Object.keys(errs).length === 0;
+  };
+
+  const copyWalletAddress = async () => {
+    if (!selectedPayment) return;
+    await navigator.clipboard.writeText(selectedPayment.wallet_address);
+    setCopiedAddress(true);
+    setTimeout(() => setCopiedAddress(false), 2000);
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -59,7 +87,7 @@ const Checkout = () => {
     setLoading(true);
     try {
       const order = await createOrder(
-        { store_id: store.id, customer_id: user.id, total, delivery_address: address.trim(), contact_phone: phone.trim(), notes: notes.trim() || null },
+        { store_id: store.id, customer_id: user.id, total, delivery_address: address.trim(), contact_phone: phone.trim(), notes: notes.trim() || null, payment_option_id: selectedPaymentId || null },
         items.map(item => ({ product_id: item.productId, quantity: item.quantity, unit_price: item.unitPrice, tier_label: item.tierLabel }))
       );
       clearCart();
@@ -81,10 +109,57 @@ const Checkout = () => {
       </header>
 
       <form onSubmit={handleSubmit} className="p-4 space-y-4">
-        <div className="bg-surface rounded-xl p-4">
-          <h3 className="font-bold mb-1 text-sm">💵 תשלום במזומן בלבד</h3>
-          <p className="text-xs text-muted-foreground">התשלום יתבצע בעת קבלת המשלוח</p>
-        </div>
+        {/* Payment method */}
+        {hasCryptoOptions ? (
+          <div className="space-y-2">
+            <h3 className="font-bold text-sm">💰 אמצעי תשלום</h3>
+            {paymentOptions.length === 1 ? (
+              <div className="bg-surface rounded-xl p-4 border-2 border-primary">
+                <div className="flex items-center justify-between mb-2">
+                  <span className="font-bold text-sm">{paymentOptions[0].coin_name}</span>
+                  <span className="text-xs text-muted-foreground">{paymentOptions[0].network}</span>
+                </div>
+                <div className="flex items-center gap-2">
+                  <p className="text-xs text-muted-foreground truncate flex-1" dir="ltr">{paymentOptions[0].wallet_address}</p>
+                  <button type="button" onClick={copyWalletAddress} className="text-primary shrink-0">
+                    {copiedAddress ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                  </button>
+                </div>
+              </div>
+            ) : (
+              <div className="space-y-2">
+                {paymentOptions.map(opt => (
+                  <button
+                    key={opt.id}
+                    type="button"
+                    onClick={() => { setSelectedPaymentId(opt.id); setErrors(p => ({ ...p, payment: "" })); }}
+                    className={`w-full text-right bg-surface rounded-xl p-4 transition-colors ${selectedPaymentId === opt.id ? "border-2 border-primary" : "border border-border/50"}`}
+                  >
+                    <div className="flex items-center justify-between mb-1">
+                      <span className="font-bold text-sm">{opt.coin_name}</span>
+                      <span className="text-xs text-muted-foreground">{opt.network}</span>
+                    </div>
+                    {selectedPaymentId === opt.id && (
+                      <div className="flex items-center gap-2 mt-2">
+                        <p className="text-xs text-muted-foreground truncate flex-1" dir="ltr">{opt.wallet_address}</p>
+                        <span onClick={(e) => { e.stopPropagation(); copyWalletAddress(); }} className="text-primary shrink-0 cursor-pointer">
+                          {copiedAddress ? <Check className="w-4 h-4" /> : <Copy className="w-4 h-4" />}
+                        </span>
+                      </div>
+                    )}
+                  </button>
+                ))}
+              </div>
+            )}
+            {errors.payment && <p className="text-xs text-destructive">{errors.payment}</p>}
+            <p className="text-xs text-muted-foreground">העבר את הסכום לכתובת הארנק ושלח הזמנה</p>
+          </div>
+        ) : (
+          <div className="bg-surface rounded-xl p-4">
+            <h3 className="font-bold mb-1 text-sm">💵 תשלום במזומן בלבד</h3>
+            <p className="text-xs text-muted-foreground">התשלום יתבצע בעת קבלת המשלוח</p>
+          </div>
+        )}
 
         <div className="space-y-3">
           <div>

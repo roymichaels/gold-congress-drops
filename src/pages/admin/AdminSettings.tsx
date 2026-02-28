@@ -1,14 +1,14 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowRight, Save, Palette, MessageCircle, X, Plus } from "lucide-react";
+import { ArrowRight, Save, Palette, MessageCircle, X, Plus, Wallet, Trash2 } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
-import { adminUpdateStore, uploadImage } from "@/lib/adminApi";
+import { adminUpdateStore, uploadImage, adminGetStorePaymentOptions, adminCreateStorePaymentOption, adminUpdateStorePaymentOption, adminDeleteStorePaymentOption } from "@/lib/adminApi";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
 import { Button } from "@/components/ui/button";
 import { Switch } from "@/components/ui/switch";
 import { useToast } from "@/hooks/use-toast";
-import { useQueryClient } from "@tanstack/react-query";
+import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useAuth } from "@/contexts/AuthContext";
 
@@ -46,6 +46,46 @@ const AdminSettings = () => {
   const [deliveryZones, setDeliveryZones] = useState<string[]>([]);
   const [newZone, setNewZone] = useState("");
   const [saving, setSaving] = useState(false);
+  const [newCoin, setNewCoin] = useState("");
+  const [newNetwork, setNewNetwork] = useState("");
+  const [newWallet, setNewWallet] = useState("");
+
+  const { data: paymentOptions = [], refetch: refetchPayments } = useQuery({
+    queryKey: ["store_payment_options", store?.id],
+    queryFn: () => adminGetStorePaymentOptions(store!.id),
+    enabled: !!store?.id,
+  });
+
+  const handleAddPaymentOption = async () => {
+    if (!store || !newCoin.trim() || !newNetwork.trim() || !newWallet.trim()) return;
+    try {
+      await adminCreateStorePaymentOption({ store_id: store.id, coin_name: newCoin.trim(), network: newNetwork.trim(), wallet_address: newWallet.trim() });
+      setNewCoin(""); setNewNetwork(""); setNewWallet("");
+      refetchPayments();
+      toast({ title: "אפשרות תשלום נוספה" });
+    } catch (err: any) {
+      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+    }
+  };
+
+  const handleTogglePaymentOption = async (id: string, isActive: boolean) => {
+    try {
+      await adminUpdateStorePaymentOption(id, { is_active: !isActive });
+      refetchPayments();
+    } catch (err: any) {
+      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+    }
+  };
+
+  const handleDeletePaymentOption = async (id: string) => {
+    try {
+      await adminDeleteStorePaymentOption(id);
+      refetchPayments();
+      toast({ title: "אפשרות תשלום נמחקה" });
+    } catch (err: any) {
+      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+    }
+  };
 
   useEffect(() => {
     if (store) {
@@ -276,6 +316,36 @@ const AdminSettings = () => {
                 <Plus className="w-4 h-4" />
               </button>
             </div>
+          </div>
+        </section>
+
+        {/* Crypto Payment Options */}
+        <section className="space-y-3">
+          <h3 className="font-bold text-sm flex items-center gap-2"><Wallet className="w-4 h-4" /> אפשרויות תשלום קריפטו</h3>
+          
+          {paymentOptions.map((opt: any) => (
+            <div key={opt.id} className="bg-surface rounded-xl p-3 flex items-center gap-3">
+              <div className="flex-1 min-w-0">
+                <p className="font-bold text-sm">{opt.coin_name} <span className="text-muted-foreground font-normal">({opt.network})</span></p>
+                <p className="text-xs text-muted-foreground truncate" dir="ltr">{opt.wallet_address}</p>
+              </div>
+              <Switch checked={opt.is_active} onCheckedChange={() => handleTogglePaymentOption(opt.id, opt.is_active)} />
+              <button onClick={() => handleDeletePaymentOption(opt.id)} className="text-muted-foreground hover:text-destructive">
+                <Trash2 className="w-4 h-4" />
+              </button>
+            </div>
+          ))}
+
+          <div className="bg-surface rounded-xl p-4 space-y-2">
+            <p className="text-xs font-medium text-muted-foreground">הוסף אפשרות חדשה</p>
+            <div className="flex gap-2">
+              <Input placeholder="מטבע (BTC, ETH...)" value={newCoin} onChange={e => setNewCoin(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
+              <Input placeholder="רשת (TRC20, ERC20...)" value={newNetwork} onChange={e => setNewNetwork(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
+            </div>
+            <Input placeholder="כתובת ארנק" value={newWallet} onChange={e => setNewWallet(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
+            <Button onClick={handleAddPaymentOption} variant="outline" size="sm" className="w-full" disabled={!newCoin.trim() || !newNetwork.trim() || !newWallet.trim()}>
+              <Plus className="w-4 h-4 ml-1" /> הוסף
+            </Button>
           </div>
         </section>
 

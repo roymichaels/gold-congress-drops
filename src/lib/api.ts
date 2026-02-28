@@ -66,6 +66,7 @@ export interface Order {
   delivery_address: string;
   contact_phone: string;
   notes: string | null;
+  payment_option_id: string | null;
   created_at: string;
   updated_at: string;
 }
@@ -187,6 +188,27 @@ export const getOrderItems = async (orderId: string): Promise<OrderItem[]> => {
 export const updateOrderStatus = async (orderId: string, status: Order["status"]) => {
   const { error } = await supabase.from("orders").update({ status }).eq("id", orderId);
   if (error) throw error;
+};
+
+// Store Payment Options
+export interface StorePaymentOption {
+  id: string;
+  store_id: string;
+  coin_name: string;
+  network: string;
+  wallet_address: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export const getStorePaymentOptions = async (storeId: string): Promise<StorePaymentOption[]> => {
+  const { data, error } = await supabase
+    .from("store_payment_options")
+    .select("*")
+    .eq("store_id", storeId)
+    .eq("is_active", true);
+  if (error) throw error;
+  return (data ?? []) as StorePaymentOption[];
 };
 
 // Store Content

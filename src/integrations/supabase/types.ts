@@ -148,6 +148,7 @@ export type Database = {
           delivery_address: string
           id: string
           notes: string | null
+          payment_option_id: string | null
           status: Database["public"]["Enums"]["order_status"]
           store_id: string
           total: number
@@ -160,6 +161,7 @@ export type Database = {
           delivery_address: string
           id?: string
           notes?: string | null
+          payment_option_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           store_id: string
           total?: number
@@ -172,12 +174,20 @@ export type Database = {
           delivery_address?: string
           id?: string
           notes?: string | null
+          payment_option_id?: string | null
           status?: Database["public"]["Enums"]["order_status"]
           store_id?: string
           total?: number
           updated_at?: string
         }
         Relationships: [
+          {
+            foreignKeyName: "orders_payment_option_id_fkey"
+            columns: ["payment_option_id"]
+            isOneToOne: false
+            referencedRelation: "store_payment_options"
+            referencedColumns: ["id"]
+          },
           {
             foreignKeyName: "orders_store_id_fkey"
             columns: ["store_id"]
@@ -426,6 +436,44 @@ export type Database = {
         Relationships: [
           {
             foreignKeyName: "store_content_store_id_fkey"
+            columns: ["store_id"]
+            isOneToOne: false
+            referencedRelation: "stores"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      store_payment_options: {
+        Row: {
+          coin_name: string
+          created_at: string
+          id: string
+          is_active: boolean
+          network: string
+          store_id: string
+          wallet_address: string
+        }
+        Insert: {
+          coin_name: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          network: string
+          store_id: string
+          wallet_address: string
+        }
+        Update: {
+          coin_name?: string
+          created_at?: string
+          id?: string
+          is_active?: boolean
+          network?: string
+          store_id?: string
+          wallet_address?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "store_payment_options_store_id_fkey"
             columns: ["store_id"]
             isOneToOne: false
             referencedRelation: "stores"
