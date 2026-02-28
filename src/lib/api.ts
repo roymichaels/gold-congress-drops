@@ -66,6 +66,7 @@ export interface Order {
   delivery_address: string;
   contact_phone: string;
   notes: string | null;
+  payment_option_id: string | null;
   created_at: string;
   updated_at: string;
 }
