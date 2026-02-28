@@ -148,6 +148,47 @@ export const adminUpdateStore = async (id: string, updates: Partial<{
   if (error) throw error;
 };
 
+// ============ Store Payment Options ============
+export const adminGetStorePaymentOptions = async (storeId: string) => {
+  const { data, error } = await supabase
+    .from("store_payment_options")
+    .select("*")
+    .eq("store_id", storeId)
+    .order("created_at");
+  if (error) throw error;
+  return data;
+};
+
+export const adminCreateStorePaymentOption = async (option: {
+  store_id: string;
+  coin_name: string;
+  network: string;
+  wallet_address: string;
+}) => {
+  const { data, error } = await supabase
+    .from("store_payment_options")
+    .insert(option)
+    .select()
+    .single();
+  if (error) throw error;
+  return data;
+};
+
+export const adminUpdateStorePaymentOption = async (id: string, updates: Partial<{
+  coin_name: string;
+  network: string;
+  wallet_address: string;
+  is_active: boolean;
+}>) => {
+  const { error } = await supabase.from("store_payment_options").update(updates).eq("id", id);
+  if (error) throw error;
+};
+
+export const adminDeleteStorePaymentOption = async (id: string) => {
+  const { error } = await supabase.from("store_payment_options").delete().eq("id", id);
+  if (error) throw error;
+};
+
 // ============ Image Upload ============
 export const uploadImage = async (bucket: string, file: File, path: string): Promise<string> => {
   const { data, error } = await supabase.storage.from(bucket).upload(path, file, { upsert: true });

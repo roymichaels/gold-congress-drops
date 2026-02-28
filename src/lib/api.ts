@@ -189,6 +189,27 @@ export const updateOrderStatus = async (orderId: string, status: Order["status"]
   if (error) throw error;
 };
 
+// Store Payment Options
+export interface StorePaymentOption {
+  id: string;
+  store_id: string;
+  coin_name: string;
+  network: string;
+  wallet_address: string;
+  is_active: boolean;
+  created_at: string;
+}
+
+export const getStorePaymentOptions = async (storeId: string): Promise<StorePaymentOption[]> => {
+  const { data, error } = await supabase
+    .from("store_payment_options")
+    .select("*")
+    .eq("store_id", storeId)
+    .eq("is_active", true);
+  if (error) throw error;
+  return (data ?? []) as StorePaymentOption[];
+};
+
 // Store Content
 export const getStoreContent = async (storeId: string, type?: StoreContent["type"]): Promise<StoreContent[]> => {
   let query = supabase.from("store_content").select("*").eq("store_id", storeId).eq("is_active", true);
