@@ -77,6 +77,8 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
   const { getStoreItems } = useCart();
   const { isStoreAdmin } = useUserRole(store?.id);
   const queryClient = useQueryClient();
+  const { t, isRTL } = useLanguage();
+  const BackArrow = isRTL ? ArrowRight : ArrowLeft;
   const [activeTab, setActiveTab] = useState<Tab>("grid");
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [selectedSubCategory, setSelectedSubCategory] = useState<string | null>(null);
