@@ -351,7 +351,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
             className="h-9 px-4 bg-surface rounded-lg text-sm font-medium text-foreground flex items-center gap-1 hover:bg-surface-hover transition-colors"
           >
             <Share2 className="w-4 h-4" />
-            שתף
+            {t("store.share")}
           </button>
           {store?.contact_whatsapp && (
             <a
