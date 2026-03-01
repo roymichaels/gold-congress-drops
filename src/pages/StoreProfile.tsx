@@ -159,9 +159,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
       const url = await uploadImage("store-assets", file, path);
       await adminUpdateCategory(editingCategoryId, { image_url: url });
       queryClient.invalidateQueries({ queryKey: ["categories", store.id] });
-      import("sonner").then(({ toast }) => toast.success("תמונת קטגוריה עודכנה"));
+      import("sonner").then(({ toast }) => toast.success(t("store.categoryImageUpdated")));
     } catch (err) {
-      import("sonner").then(({ toast }) => toast.error("שגיאה בהעלאת תמונה"));
+      import("sonner").then(({ toast }) => toast.error(t("store.imageUploadError")));
     }
     setEditingCategoryId(null);
     if (categoryFileRef.current) categoryFileRef.current.value = "";
