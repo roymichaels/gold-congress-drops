@@ -339,7 +339,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
               className="flex-1 h-9 bg-primary text-primary-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-primary/90 transition-colors"
             >
               <ShoppingBag className="w-4 h-4 ml-1" />
-              הזמן עכשיו
+              {t("store.orderNow")}
             </Link>
           )}
           <button
