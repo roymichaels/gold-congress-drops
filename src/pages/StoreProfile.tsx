@@ -627,7 +627,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
           </div>
           {(store?.contact_phone || store?.contact_whatsapp || store?.contact_telegram) && (
             <div className="bg-surface rounded-xl p-4 space-y-3">
-              <h3 className="font-bold mb-2">יצירת קשר</h3>
+              <h3 className="font-bold mb-2">{t("store.contact")}</h3>
               {store.contact_phone && (
                 <a href={`tel:${store.contact_phone}`} className="flex items-center gap-2 text-sm text-primary">
                   📞 {store.contact_phone}
