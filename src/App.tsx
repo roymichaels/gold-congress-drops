@@ -62,6 +62,7 @@ const App = () => (
           </BrowserRouter>
         </CartProvider>
       </AuthProvider>
+      </LanguageProvider>
     </TooltipProvider>
   </QueryClientProvider>
 );
