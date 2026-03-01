@@ -664,11 +664,11 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
         <div className="flex items-center justify-around h-14 max-w-md mx-auto">
           <Link to="/" className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
             <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-            <span className="text-[10px]">בית</span>
+            <span className="text-[10px]">{t("store.home")}</span>
           </Link>
           <Link to={`/store/${slug}`} className="flex flex-col items-center gap-0.5 text-primary">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-            <span className="text-[10px]">חנות</span>
+            <span className="text-[10px]">{t("store.store")}</span>
           </Link>
           <Link to={`/store/${slug}/cart`} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground relative">
             <ShoppingBag className="w-6 h-6" />
@@ -677,11 +677,11 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                 {cartItemCount}
               </span>
             )}
-            <span className="text-[10px]">עגלה</span>
+            <span className="text-[10px]">{t("store.cart")}</span>
           </Link>
           <Link to={`/store/${slug}/orders`} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-            <span className="text-[10px]">הזמנות</span>
+            <span className="text-[10px]">{t("store.orders")}</span>
           </Link>
         </div>
       </nav>
