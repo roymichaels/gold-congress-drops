@@ -1,13 +1,14 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Plus, Camera, Search, X } from "lucide-react";
+import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, ArrowLeft, Share2, Plus, Camera, Search, X } from "lucide-react";
 import { useStore, useCategories, useProducts, useStoreContent, usePriceTiers } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useQueryClient } from "@tanstack/react-query";
 import { uploadImage, adminUpdateCategory } from "@/lib/adminApi";
 import { useStoreTheme } from "@/hooks/useStoreTheme";
+import { useLanguage } from "@/contexts/LanguageContext";
 import ProductWizard from "@/components/ProductWizard";
 import type { Category } from "@/lib/api";
 
