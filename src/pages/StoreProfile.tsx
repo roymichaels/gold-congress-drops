@@ -550,13 +550,13 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
             })
           ) : (
             <div className="col-span-3 py-20 text-center text-muted-foreground">
-              <p className="text-sm">אין מוצרים עדיין</p>
+              <p className="text-sm">{t("store.noProducts")}</p>
               {isStoreAdmin ? (
                 <button onClick={() => setShowWizard(true)} className="text-primary text-xs mt-1 hover:underline">
-                  + הוסף מוצר ראשון
+                  {t("store.addFirstProduct")}
                 </button>
               ) : (
-                <p className="text-xs mt-1">המנהל יוסיף מוצרים בקרוב</p>
+                <p className="text-xs mt-1">{t("store.adminWillAdd")}</p>
               )}
             </div>
           )}
