@@ -255,7 +255,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                   <div className="w-5" />
                 ) : (
                   <Link to="/" className="text-muted-foreground hover:text-foreground">
-                    <ArrowRight className="w-5 h-5" />
+                    <BackArrow className="w-5 h-5" />
                   </Link>
                 )}
                 <h1 className="font-bold text-lg">{storeName}</h1>
