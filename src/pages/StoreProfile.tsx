@@ -613,7 +613,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
           ) : (
             <div className="py-20 text-center text-muted-foreground">
               <Film className="w-12 h-12 mx-auto mb-3 opacity-30" />
-              <p className="text-sm">אין תוכן עדיין</p>
+              <p className="text-sm">{t("store.noContent")}</p>
             </div>
           )}
         </div>
