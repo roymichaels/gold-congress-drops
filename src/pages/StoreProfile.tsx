@@ -651,9 +651,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
           )}
           {store?.delivery_fee !== undefined && (
             <div className="bg-surface rounded-xl p-4">
-              <h3 className="font-bold mb-2">משלוח</h3>
-              <p className="text-sm text-muted-foreground">דמי משלוח: ₪{store.delivery_fee}</p>
-              {store.min_order > 0 && <p className="text-sm text-muted-foreground">הזמנה מינימלית: ₪{store.min_order}</p>}
+              <h3 className="font-bold mb-2">{t("store.delivery")}</h3>
+              <p className="text-sm text-muted-foreground">{t("store.deliveryFee")} ₪{store.delivery_fee}</p>
+              {store.min_order > 0 && <p className="text-sm text-muted-foreground">{t("store.minOrder")} ₪{store.min_order}</p>}
             </div>
           )}
         </div>
