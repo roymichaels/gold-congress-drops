@@ -237,7 +237,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="חפש מוצרים..."
+                  placeholder={t("store.searchProducts")}
                   className="flex-1 bg-transparent text-foreground placeholder:text-muted-foreground outline-none text-sm"
                   autoFocus
                   dir="rtl"
