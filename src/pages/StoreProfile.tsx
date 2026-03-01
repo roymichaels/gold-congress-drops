@@ -602,7 +602,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                       )}
                       <div className="absolute bottom-1 right-1">
                         <span className="text-[9px] bg-black/60 text-white px-1.5 py-0.5 rounded-full">
-                          {item.type === "post" ? "פוסט" : item.type === "story" ? "סטורי" : item.type === "highlight" ? "היילייט" : "ריל"}
+                          {item.type === "post" ? t("adminContent.post") : item.type === "story" ? t("adminContent.story") : item.type === "highlight" ? t("adminContent.highlight") : t("adminContent.reel")}
                         </span>
                       </div>
                     </div>
