@@ -331,7 +331,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
               to={`/store/${slug}/admin`}
               className="flex-1 h-9 bg-surface text-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-surface-hover transition-colors border border-border/50"
             >
-              ערוך חנות
+              {t("store.editStore")}
             </Link>
           ) : (
             <Link
