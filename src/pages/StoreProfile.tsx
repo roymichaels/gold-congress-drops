@@ -308,15 +308,15 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
         <div className="flex justify-around text-center mb-4">
           <div>
             <p className="font-bold text-lg">{products?.length ?? 0}</p>
-            <p className="text-xs text-muted-foreground">מוצרים</p>
+            <p className="text-xs text-muted-foreground">{t("store.products")}</p>
           </div>
           <div>
             <p className="font-bold text-lg">{categories?.length ?? 0}</p>
-            <p className="text-xs text-muted-foreground">קטגוריות</p>
+            <p className="text-xs text-muted-foreground">{t("store.categories")}</p>
           </div>
           <div>
             <p className="font-bold text-lg">{content?.length ?? 0}</p>
-            <p className="text-xs text-muted-foreground">פוסטים</p>
+            <p className="text-xs text-muted-foreground">{t("store.posts")}</p>
           </div>
         </div>
 
