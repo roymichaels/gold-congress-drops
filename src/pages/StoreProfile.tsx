@@ -592,7 +592,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                         )
                       ) : (
                         <div className="w-full h-full flex items-center justify-center p-2 text-center">
-                          <span className="text-xs text-muted-foreground">{item.caption?.slice(0, 50) ?? item.title ?? "תוכן"}</span>
+                          <span className="text-xs text-muted-foreground">{item.caption?.slice(0, 50) ?? item.title ?? t("admin.content")}</span>
                         </div>
                       )}
                       {isVideo && (
