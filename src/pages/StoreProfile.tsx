@@ -386,9 +386,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
               className={`flex flex-col items-center gap-1 shrink-0 transition-opacity ${!selectedGroup ? "opacity-100" : "opacity-60"}`}
             >
               <div className="w-16 h-16 rounded-full bg-surface border-2 border-primary/50 flex items-center justify-center text-xs font-bold">
-                הכל
+                {t("store.all")}
               </div>
-              <span className="text-[10px] text-muted-foreground">הכל</span>
+              <span className="text-[10px] text-muted-foreground">{t("store.all")}</span>
             </button>
 
             {/* Groups (parent categories with subcategories) */}
