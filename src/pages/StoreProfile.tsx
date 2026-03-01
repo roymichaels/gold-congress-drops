@@ -535,7 +535,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                           <span className="text-xs font-bold text-foreground">{product.name}</span>
                           {product.strain_type && (
                             <span className="text-[10px] text-muted-foreground mt-1">
-                              {product.strain_type === "indica" ? "אינדיקה" : product.strain_type === "sativa" ? "סאטיבה" : "היברידי"}
+                              {product.strain_type === "indica" ? t("strain.indica") : product.strain_type === "sativa" ? t("strain.sativa") : t("strain.hybrid")}
                             </span>
                           )}
                         </div>
