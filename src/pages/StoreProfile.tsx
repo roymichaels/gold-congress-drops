@@ -1,13 +1,14 @@
 import { useState, useMemo, useEffect, useRef } from "react";
 import { useParams, Link, useLocation } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, Share2, Plus, Camera, Search, X } from "lucide-react";
+import { Grid3X3, Film, Info, ShoppingBag, ArrowRight, ArrowLeft, Share2, Plus, Camera, Search, X } from "lucide-react";
 import { useStore, useCategories, useProducts, useStoreContent, usePriceTiers } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useQueryClient } from "@tanstack/react-query";
 import { uploadImage, adminUpdateCategory } from "@/lib/adminApi";
 import { useStoreTheme } from "@/hooks/useStoreTheme";
+import { useLanguage } from "@/contexts/LanguageContext";
 import ProductWizard from "@/components/ProductWizard";
 import type { Category } from "@/lib/api";
 
@@ -76,6 +77,8 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
   const { getStoreItems } = useCart();
   const { isStoreAdmin } = useUserRole(store?.id);
   const queryClient = useQueryClient();
+  const { t, isRTL } = useLanguage();
+  const BackArrow = isRTL ? ArrowRight : ArrowLeft;
   const [activeTab, setActiveTab] = useState<Tab>("grid");
   const [selectedGroup, setSelectedGroup] = useState<string | null>(null);
   const [selectedSubCategory, setSelectedSubCategory] = useState<string | null>(null);
@@ -156,9 +159,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
       const url = await uploadImage("store-assets", file, path);
       await adminUpdateCategory(editingCategoryId, { image_url: url });
       queryClient.invalidateQueries({ queryKey: ["categories", store.id] });
-      import("sonner").then(({ toast }) => toast.success("תמונת קטגוריה עודכנה"));
+      import("sonner").then(({ toast }) => toast.success(t("store.categoryImageUpdated")));
     } catch (err) {
-      import("sonner").then(({ toast }) => toast.error("שגיאה בהעלאת תמונה"));
+      import("sonner").then(({ toast }) => toast.error(t("store.imageUploadError")));
     }
     setEditingCategoryId(null);
     if (categoryFileRef.current) categoryFileRef.current.value = "";
@@ -234,7 +237,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                   type="text"
                   value={searchQuery}
                   onChange={e => setSearchQuery(e.target.value)}
-                  placeholder="חפש מוצרים..."
+                  placeholder={t("store.searchProducts")}
                   className="flex-1 bg-transparent text-foreground placeholder:text-muted-foreground outline-none text-sm"
                   autoFocus
                   dir="rtl"
@@ -252,7 +255,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                   <div className="w-5" />
                 ) : (
                   <Link to="/" className="text-muted-foreground hover:text-foreground">
-                    <ArrowRight className="w-5 h-5" />
+                    <BackArrow className="w-5 h-5" />
                   </Link>
                 )}
                 <h1 className="font-bold text-lg">{storeName}</h1>
@@ -305,21 +308,21 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
         <div className="flex justify-around text-center mb-4">
           <div>
             <p className="font-bold text-lg">{products?.length ?? 0}</p>
-            <p className="text-xs text-muted-foreground">מוצרים</p>
+            <p className="text-xs text-muted-foreground">{t("store.products")}</p>
           </div>
           <div>
             <p className="font-bold text-lg">{categories?.length ?? 0}</p>
-            <p className="text-xs text-muted-foreground">קטגוריות</p>
+            <p className="text-xs text-muted-foreground">{t("store.categories")}</p>
           </div>
           <div>
             <p className="font-bold text-lg">{content?.length ?? 0}</p>
-            <p className="text-xs text-muted-foreground">פוסטים</p>
+            <p className="text-xs text-muted-foreground">{t("store.posts")}</p>
           </div>
         </div>
 
         <div className="mb-3">
           <p className="font-bold text-sm">{storeName}</p>
-          <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio || "אין תיאור"}</p>
+          <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio || t("store.noDescription")}</p>
         </div>
 
         <div className="flex gap-2 mb-4">
@@ -328,7 +331,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
               to={`/store/${slug}/admin`}
               className="flex-1 h-9 bg-surface text-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-surface-hover transition-colors border border-border/50"
             >
-              ערוך חנות
+              {t("store.editStore")}
             </Link>
           ) : (
             <Link
@@ -336,19 +339,19 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
               className="flex-1 h-9 bg-primary text-primary-foreground rounded-lg text-sm font-bold flex items-center justify-center hover:bg-primary/90 transition-colors"
             >
               <ShoppingBag className="w-4 h-4 ml-1" />
-              הזמן עכשיו
+              {t("store.orderNow")}
             </Link>
           )}
           <button
             onClick={() => {
               const sandboxUrl = `${window.location.origin}/s/${slug}`;
               navigator.clipboard.writeText(sandboxUrl);
-              import("sonner").then(({ toast }) => toast.success("הלינק הועתק!"));
+              import("sonner").then(({ toast }) => toast.success(t("store.linkCopied")));
             }}
             className="h-9 px-4 bg-surface rounded-lg text-sm font-medium text-foreground flex items-center gap-1 hover:bg-surface-hover transition-colors"
           >
             <Share2 className="w-4 h-4" />
-            שתף
+            {t("store.share")}
           </button>
           {store?.contact_whatsapp && (
             <a
@@ -383,9 +386,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
               className={`flex flex-col items-center gap-1 shrink-0 transition-opacity ${!selectedGroup ? "opacity-100" : "opacity-60"}`}
             >
               <div className="w-16 h-16 rounded-full bg-surface border-2 border-primary/50 flex items-center justify-center text-xs font-bold">
-                הכל
+                {t("store.all")}
               </div>
-              <span className="text-[10px] text-muted-foreground">הכל</span>
+              <span className="text-[10px] text-muted-foreground">{t("store.all")}</span>
             </button>
 
             {/* Groups (parent categories with subcategories) */}
@@ -532,7 +535,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                           <span className="text-xs font-bold text-foreground">{product.name}</span>
                           {product.strain_type && (
                             <span className="text-[10px] text-muted-foreground mt-1">
-                              {product.strain_type === "indica" ? "אינדיקה" : product.strain_type === "sativa" ? "סאטיבה" : "היברידי"}
+                              {product.strain_type === "indica" ? t("strain.indica") : product.strain_type === "sativa" ? t("strain.sativa") : t("strain.hybrid")}
                             </span>
                           )}
                         </div>
@@ -547,13 +550,13 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
             })
           ) : (
             <div className="col-span-3 py-20 text-center text-muted-foreground">
-              <p className="text-sm">אין מוצרים עדיין</p>
+              <p className="text-sm">{t("store.noProducts")}</p>
               {isStoreAdmin ? (
                 <button onClick={() => setShowWizard(true)} className="text-primary text-xs mt-1 hover:underline">
-                  + הוסף מוצר ראשון
+                  {t("store.addFirstProduct")}
                 </button>
               ) : (
-                <p className="text-xs mt-1">המנהל יוסיף מוצרים בקרוב</p>
+                <p className="text-xs mt-1">{t("store.adminWillAdd")}</p>
               )}
             </div>
           )}
@@ -589,7 +592,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                         )
                       ) : (
                         <div className="w-full h-full flex items-center justify-center p-2 text-center">
-                          <span className="text-xs text-muted-foreground">{item.caption?.slice(0, 50) ?? item.title ?? "תוכן"}</span>
+                          <span className="text-xs text-muted-foreground">{item.caption?.slice(0, 50) ?? item.title ?? t("admin.content")}</span>
                         </div>
                       )}
                       {isVideo && (
@@ -599,7 +602,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                       )}
                       <div className="absolute bottom-1 right-1">
                         <span className="text-[9px] bg-black/60 text-white px-1.5 py-0.5 rounded-full">
-                          {item.type === "post" ? "פוסט" : item.type === "story" ? "סטורי" : item.type === "highlight" ? "היילייט" : "ריל"}
+                          {item.type === "post" ? t("adminContent.post") : item.type === "story" ? t("adminContent.story") : item.type === "highlight" ? t("adminContent.highlight") : t("adminContent.reel")}
                         </span>
                       </div>
                     </div>
@@ -610,7 +613,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
           ) : (
             <div className="py-20 text-center text-muted-foreground">
               <Film className="w-12 h-12 mx-auto mb-3 opacity-30" />
-              <p className="text-sm">אין תוכן עדיין</p>
+              <p className="text-sm">{t("store.noContent")}</p>
             </div>
           )}
         </div>
@@ -619,12 +622,12 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
       {activeTab === "info" && !activeGroup && (
         <div className="p-4 space-y-4">
           <div className="bg-surface rounded-xl p-4">
-            <h3 className="font-bold mb-2">אודות</h3>
-            <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio || "אין תיאור"}</p>
+            <h3 className="font-bold mb-2">{t("store.about")}</h3>
+            <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio || t("store.noDescription")}</p>
           </div>
           {(store?.contact_phone || store?.contact_whatsapp || store?.contact_telegram) && (
             <div className="bg-surface rounded-xl p-4 space-y-3">
-              <h3 className="font-bold mb-2">יצירת קשר</h3>
+              <h3 className="font-bold mb-2">{t("store.contact")}</h3>
               {store.contact_phone && (
                 <a href={`tel:${store.contact_phone}`} className="flex items-center gap-2 text-sm text-primary">
                   📞 {store.contact_phone}
@@ -648,9 +651,9 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
           )}
           {store?.delivery_fee !== undefined && (
             <div className="bg-surface rounded-xl p-4">
-              <h3 className="font-bold mb-2">משלוח</h3>
-              <p className="text-sm text-muted-foreground">דמי משלוח: ₪{store.delivery_fee}</p>
-              {store.min_order > 0 && <p className="text-sm text-muted-foreground">הזמנה מינימלית: ₪{store.min_order}</p>}
+              <h3 className="font-bold mb-2">{t("store.delivery")}</h3>
+              <p className="text-sm text-muted-foreground">{t("store.deliveryFee")} ₪{store.delivery_fee}</p>
+              {store.min_order > 0 && <p className="text-sm text-muted-foreground">{t("store.minOrder")} ₪{store.min_order}</p>}
             </div>
           )}
         </div>
@@ -661,11 +664,11 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
         <div className="flex items-center justify-around h-14 max-w-md mx-auto">
           <Link to="/" className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
             <svg className="w-6 h-6" fill="currentColor" viewBox="0 0 24 24"><path d="M10 20v-6h4v6h5v-8h3L12 3 2 12h3v8z"/></svg>
-            <span className="text-[10px]">בית</span>
+            <span className="text-[10px]">{t("store.home")}</span>
           </Link>
           <Link to={`/store/${slug}`} className="flex flex-col items-center gap-0.5 text-primary">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><rect x="3" y="3" width="18" height="18" rx="2"/><path d="M3 9h18M9 21V9"/></svg>
-            <span className="text-[10px]">חנות</span>
+            <span className="text-[10px]">{t("store.store")}</span>
           </Link>
           <Link to={`/store/${slug}/cart`} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground relative">
             <ShoppingBag className="w-6 h-6" />
@@ -674,11 +677,11 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
                 {cartItemCount}
               </span>
             )}
-            <span className="text-[10px]">עגלה</span>
+            <span className="text-[10px]">{t("store.cart")}</span>
           </Link>
           <Link to={`/store/${slug}/orders`} className="flex flex-col items-center gap-0.5 text-muted-foreground hover:text-foreground">
             <svg className="w-6 h-6" fill="none" stroke="currentColor" strokeWidth={2} viewBox="0 0 24 24"><path d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"/></svg>
-            <span className="text-[10px]">הזמנות</span>
+            <span className="text-[10px]">{t("store.orders")}</span>
           </Link>
         </div>
       </nav>

@@ -1,6 +1,6 @@
 import { useState, useEffect } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowRight, Save, Palette, MessageCircle, X, Plus, Wallet, Trash2 } from "lucide-react";
+import { ArrowRight, ArrowLeft, Save, Palette, MessageCircle, X, Plus, Wallet, Trash2 } from "lucide-react";
 import { useStore } from "@/hooks/useStoreData";
 import { adminUpdateStore, uploadImage, adminGetStorePaymentOptions, adminCreateStorePaymentOption, adminUpdateStorePaymentOption, adminDeleteStorePaymentOption } from "@/lib/adminApi";
 import { Input } from "@/components/ui/input";
@@ -11,15 +11,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient, useQuery } from "@tanstack/react-query";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useAuth } from "@/contexts/AuthContext";
-
-const presetThemes = [
-  { name: "שחור וזהב", primary: "43 96% 56%", accent: "43 80% 70%", bg: "0 0% 5%" },
-  { name: "כחול כהה", primary: "204 88% 53%", accent: "204 88% 70%", bg: "216 28% 7%" },
-  { name: "ירוק קנאביס", primary: "142 70% 45%", accent: "142 50% 60%", bg: "150 20% 6%" },
-  { name: "סגול רויאלי", primary: "270 70% 55%", accent: "270 50% 70%", bg: "270 20% 6%" },
-  { name: "אדום עמוק", primary: "0 80% 50%", accent: "0 60% 65%", bg: "0 15% 6%" },
-  { name: "לבן נקי", primary: "204 88% 53%", accent: "204 70% 65%", bg: "0 0% 98%" },
-];
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const AdminSettings = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -28,6 +20,18 @@ const AdminSettings = () => {
   const queryClient = useQueryClient();
   const { user, loading: authLoading } = useAuth();
   const { isStoreAdmin, isPlatformAdmin } = useUserRole(store?.id);
+  const { t, isRTL } = useLanguage();
+
+  const BackArrow = isRTL ? ArrowRight : ArrowLeft;
+
+  const presetThemes = [
+    { name: t("theme.blackGold"), primary: "43 96% 56%", accent: "43 80% 70%", bg: "0 0% 5%" },
+    { name: t("theme.darkBlue"), primary: "204 88% 53%", accent: "204 88% 70%", bg: "216 28% 7%" },
+    { name: t("theme.cannabisGreen"), primary: "142 70% 45%", accent: "142 50% 60%", bg: "150 20% 6%" },
+    { name: t("theme.royalPurple"), primary: "270 70% 55%", accent: "270 50% 70%", bg: "270 20% 6%" },
+    { name: t("theme.deepRed"), primary: "0 80% 50%", accent: "0 60% 65%", bg: "0 15% 6%" },
+    { name: t("theme.cleanWhite"), primary: "204 88% 53%", accent: "204 70% 65%", bg: "0 0% 98%" },
+  ];
 
   const [name, setName] = useState("");
   const [bio, setBio] = useState("");
@@ -62,9 +66,9 @@ const AdminSettings = () => {
       await adminCreateStorePaymentOption({ store_id: store.id, coin_name: newCoin.trim(), network: newNetwork.trim(), wallet_address: newWallet.trim() });
       setNewCoin(""); setNewNetwork(""); setNewWallet("");
       refetchPayments();
-      toast({ title: "אפשרות תשלום נוספה" });
+      toast({ title: t("adminSettings.paymentAdded") });
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     }
   };
 
@@ -73,7 +77,7 @@ const AdminSettings = () => {
       await adminUpdateStorePaymentOption(id, { is_active: !isActive });
       refetchPayments();
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     }
   };
 
@@ -81,9 +85,9 @@ const AdminSettings = () => {
     try {
       await adminDeleteStorePaymentOption(id);
       refetchPayments();
-      toast({ title: "אפשרות תשלום נמחקה" });
+      toast({ title: t("adminSettings.paymentDeleted") });
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     }
   };
 
@@ -105,7 +109,6 @@ const AdminSettings = () => {
     }
   }, [store]);
 
-  // Auth guard
   if (authLoading || storeLoading) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
   }
@@ -113,8 +116,8 @@ const AdminSettings = () => {
   if (!isStoreAdmin && !isPlatformAdmin) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-muted-foreground">
-        <p>אין לך הרשאה לצפות בדף זה</p>
-        <Link to={`/store/${slug}`} className="text-primary hover:underline">חזרה לחנות</Link>
+        <p>{t("common.noPermission")}</p>
+        <Link to={`/store/${slug}`} className="text-primary hover:underline">{t("common.backToStore")}</Link>
       </div>
     );
   }
@@ -142,9 +145,9 @@ const AdminSettings = () => {
         theme_config: { primary_color: primaryColor, accent_color: accentColor, background_color: bgColor, font: "Heebo" },
       });
       queryClient.invalidateQueries({ queryKey: ["store"] });
-      toast({ title: "ההגדרות נשמרו" });
+      toast({ title: t("adminSettings.saved") });
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -159,24 +162,22 @@ const AdminSettings = () => {
   return (
     <div className="min-h-screen bg-background pb-20">
       <header className="sticky top-0 z-50 glass border-b border-border/50 flex items-center h-12 px-4">
-        <Link to={`/store/${slug}/admin`} className="text-muted-foreground"><ArrowRight className="w-5 h-5" /></Link>
-        <h1 className="flex-1 text-center font-bold">הגדרות חנות</h1>
+        <Link to={`/store/${slug}/admin`} className="text-muted-foreground"><BackArrow className="w-5 h-5" /></Link>
+        <h1 className="flex-1 text-center font-bold">{t("adminSettings.title")}</h1>
         <button onClick={handleSave} disabled={saving} className="text-primary font-bold text-sm">
-          {saving ? "שומר..." : "שמור"}
+          {saving ? t("common.saving") : t("common.save")}
         </button>
       </header>
 
       <div className="p-4 space-y-6">
-        {/* Store info */}
         <section className="space-y-3">
-          <h3 className="font-bold text-sm flex items-center gap-2">פרטי חנות</h3>
-          <Input placeholder="שם החנות" value={name} onChange={e => setName(e.target.value)} className="h-12 bg-surface border-border/50 rounded-xl" />
-          <Textarea placeholder="ביו / תיאור" value={bio} onChange={e => setBio(e.target.value)} className="bg-surface border-border/50 rounded-xl min-h-[80px]" />
-          <Input placeholder="טלפון ליצירת קשר" value={contactPhone} onChange={e => setContactPhone(e.target.value)} className="h-12 bg-surface border-border/50 rounded-xl" dir="ltr" />
+          <h3 className="font-bold text-sm flex items-center gap-2">{t("adminSettings.storeDetails")}</h3>
+          <Input placeholder={t("adminSettings.storeName")} value={name} onChange={e => setName(e.target.value)} className="h-12 bg-surface border-border/50 rounded-xl" />
+          <Textarea placeholder={t("adminSettings.bio")} value={bio} onChange={e => setBio(e.target.value)} className="bg-surface border-border/50 rounded-xl min-h-[80px]" />
+          <Input placeholder={t("adminSettings.contactPhone")} value={contactPhone} onChange={e => setContactPhone(e.target.value)} className="h-12 bg-surface border-border/50 rounded-xl" dir="ltr" />
 
-          {/* Logo upload */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">לוגו</label>
+            <label className="text-sm font-medium">{t("adminSettings.logo")}</label>
             <label className="flex items-center gap-3 bg-surface rounded-xl p-3 cursor-pointer hover:bg-surface-hover transition-colors">
               <div className="w-12 h-12 rounded-full overflow-hidden bg-background shrink-0">
                 {logoFile ? (
@@ -187,14 +188,13 @@ const AdminSettings = () => {
                   <div className="w-full h-full flex items-center justify-center text-lg font-bold text-muted-foreground">{name?.[0]}</div>
                 )}
               </div>
-              <span className="text-sm text-primary">החלף לוגו</span>
+              <span className="text-sm text-primary">{t("adminSettings.changeLogo")}</span>
               <input type="file" accept="image/*" className="hidden" onChange={e => { if (e.target.files?.[0]) setLogoFile(e.target.files[0]); }} />
             </label>
           </div>
 
-          {/* Cover image upload */}
           <div className="space-y-2">
-            <label className="text-sm font-medium">תמונת כיסוי</label>
+            <label className="text-sm font-medium">{t("adminSettings.coverImage")}</label>
             <label className="flex items-center gap-3 bg-surface rounded-xl p-3 cursor-pointer hover:bg-surface-hover transition-colors">
               <div className="w-20 h-12 rounded-lg overflow-hidden bg-background shrink-0">
                 {coverFile ? (
@@ -202,22 +202,20 @@ const AdminSettings = () => {
                 ) : store?.cover_url ? (
                   <img src={store.cover_url} alt="" className="w-full h-full object-cover" />
                 ) : (
-                  <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">ריק</div>
+                  <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground">{t("adminSettings.empty")}</div>
                 )}
               </div>
-              <span className="text-sm text-primary">{coverFile || store?.cover_url ? "החלף כיסוי" : "הוסף כיסוי"}</span>
+              <span className="text-sm text-primary">{coverFile || store?.cover_url ? t("adminSettings.changeCover") : t("adminSettings.addCover")}</span>
               <input type="file" accept="image/*" className="hidden" onChange={e => { if (e.target.files?.[0]) setCoverFile(e.target.files[0]); }} />
             </label>
           </div>
         </section>
 
-        {/* Messaging channels */}
         <section className="space-y-3">
           <h3 className="font-bold text-sm flex items-center gap-2">
-            <MessageCircle className="w-4 h-4" /> ערוצי תקשורת
+            <MessageCircle className="w-4 h-4" /> {t("adminSettings.channels")}
           </h3>
 
-          {/* WhatsApp */}
           <div className="bg-surface rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -230,7 +228,7 @@ const AdminSettings = () => {
             </div>
             {whatsappEnabled && (
               <Input
-                placeholder="מספר WhatsApp (עם קידומת, לדוג׳ 972501234567)"
+                placeholder={t("adminSettings.whatsappNumber")}
                 value={contactWhatsapp}
                 onChange={e => setContactWhatsapp(e.target.value)}
                 className="h-10 bg-background border-border/50 rounded-lg"
@@ -239,7 +237,6 @@ const AdminSettings = () => {
             )}
           </div>
 
-          {/* Telegram */}
           <div className="bg-surface rounded-xl p-4 space-y-3">
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
@@ -252,7 +249,7 @@ const AdminSettings = () => {
             </div>
             {telegramEnabled && (
               <Input
-                placeholder="שם משתמש טלגרם (בלי @) או מספר"
+                placeholder={t("adminSettings.telegramUser")}
                 value={contactTelegram}
                 onChange={e => setContactTelegram(e.target.value)}
                 className="h-10 bg-background border-border/50 rounded-lg"
@@ -262,23 +259,21 @@ const AdminSettings = () => {
           </div>
         </section>
 
-        {/* Delivery */}
         <section className="space-y-3">
-          <h3 className="font-bold text-sm">משלוח</h3>
+          <h3 className="font-bold text-sm">{t("adminSettings.deliveryTitle")}</h3>
           <div className="flex gap-3">
             <div className="flex-1">
-              <label className="text-xs text-muted-foreground">דמי משלוח (₪)</label>
+              <label className="text-xs text-muted-foreground">{t("adminSettings.deliveryFee")}</label>
               <Input value={deliveryFee} onChange={e => setDeliveryFee(e.target.value)} className="h-10 bg-surface border-border/50 rounded-xl mt-1" dir="ltr" type="number" />
             </div>
             <div className="flex-1">
-              <label className="text-xs text-muted-foreground">הזמנה מינימלית (₪)</label>
+              <label className="text-xs text-muted-foreground">{t("adminSettings.minOrder")}</label>
               <Input value={minOrder} onChange={e => setMinOrder(e.target.value)} className="h-10 bg-surface border-border/50 rounded-xl mt-1" dir="ltr" type="number" />
             </div>
           </div>
 
-          {/* Delivery zones */}
           <div className="space-y-2">
-            <label className="text-xs text-muted-foreground">אזורי משלוח</label>
+            <label className="text-xs text-muted-foreground">{t("adminSettings.deliveryZones")}</label>
             <div className="flex flex-wrap gap-2">
               {deliveryZones.map((zone, i) => (
                 <span key={i} className="flex items-center gap-1 bg-surface rounded-lg px-2.5 py-1 text-xs">
@@ -291,7 +286,7 @@ const AdminSettings = () => {
             </div>
             <div className="flex gap-2">
               <Input
-                placeholder="הוסף אזור (לדוג׳: תל אביב)"
+                placeholder={t("adminSettings.addZone")}
                 value={newZone}
                 onChange={e => setNewZone(e.target.value)}
                 className="h-9 bg-surface border-border/50 rounded-lg text-sm flex-1"
@@ -319,9 +314,8 @@ const AdminSettings = () => {
           </div>
         </section>
 
-        {/* Crypto Payment Options */}
         <section className="space-y-3">
-          <h3 className="font-bold text-sm flex items-center gap-2"><Wallet className="w-4 h-4" /> אפשרויות תשלום קריפטו</h3>
+          <h3 className="font-bold text-sm flex items-center gap-2"><Wallet className="w-4 h-4" /> {t("adminSettings.cryptoPayments")}</h3>
           
           {paymentOptions.map((opt: any) => (
             <div key={opt.id} className="bg-surface rounded-xl p-3 flex items-center gap-3">
@@ -337,21 +331,20 @@ const AdminSettings = () => {
           ))}
 
           <div className="bg-surface rounded-xl p-4 space-y-2">
-            <p className="text-xs font-medium text-muted-foreground">הוסף אפשרות חדשה</p>
+            <p className="text-xs font-medium text-muted-foreground">{t("adminSettings.addNewOption")}</p>
             <div className="flex gap-2">
-              <Input placeholder="מטבע (BTC, ETH...)" value={newCoin} onChange={e => setNewCoin(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
-              <Input placeholder="רשת (TRC20, ERC20...)" value={newNetwork} onChange={e => setNewNetwork(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
+              <Input placeholder={t("adminSettings.coinPlaceholder")} value={newCoin} onChange={e => setNewCoin(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
+              <Input placeholder={t("adminSettings.networkPlaceholder")} value={newNetwork} onChange={e => setNewNetwork(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
             </div>
-            <Input placeholder="כתובת ארנק" value={newWallet} onChange={e => setNewWallet(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
+            <Input placeholder={t("adminSettings.walletPlaceholder")} value={newWallet} onChange={e => setNewWallet(e.target.value)} className="h-9 bg-background border-border/50 rounded-lg text-sm" dir="ltr" />
             <Button onClick={handleAddPaymentOption} variant="outline" size="sm" className="w-full" disabled={!newCoin.trim() || !newNetwork.trim() || !newWallet.trim()}>
-              <Plus className="w-4 h-4 ml-1" /> הוסף
+              <Plus className="w-4 h-4 ml-1" /> {t("adminSettings.add")}
             </Button>
           </div>
         </section>
 
-        {/* Theme */}
         <section className="space-y-3">
-          <h3 className="font-bold text-sm flex items-center gap-2"><Palette className="w-4 h-4" /> ערכת נושא</h3>
+          <h3 className="font-bold text-sm flex items-center gap-2"><Palette className="w-4 h-4" /> {t("adminSettings.theme")}</h3>
           <div className="grid grid-cols-3 gap-2">
             {presetThemes.map(preset => (
               <button key={preset.name} onClick={() => applyPreset(preset)}
@@ -367,21 +360,21 @@ const AdminSettings = () => {
 
           <div className="space-y-2 mt-3">
             <div>
-              <label className="text-xs text-muted-foreground">צבע ראשי (HSL)</label>
+              <label className="text-xs text-muted-foreground">{t("adminSettings.primaryColor")}</label>
               <div className="flex items-center gap-2 mt-1">
                 <div className="w-8 h-8 rounded-lg shrink-0" style={{ backgroundColor: `hsl(${primaryColor})` }} />
                 <Input value={primaryColor} onChange={e => setPrimaryColor(e.target.value)} className="h-8 bg-surface border-border/50 rounded-lg text-xs" dir="ltr" />
               </div>
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">צבע אקסנט (HSL)</label>
+              <label className="text-xs text-muted-foreground">{t("adminSettings.accentColor")}</label>
               <div className="flex items-center gap-2 mt-1">
                 <div className="w-8 h-8 rounded-lg shrink-0" style={{ backgroundColor: `hsl(${accentColor})` }} />
                 <Input value={accentColor} onChange={e => setAccentColor(e.target.value)} className="h-8 bg-surface border-border/50 rounded-lg text-xs" dir="ltr" />
               </div>
             </div>
             <div>
-              <label className="text-xs text-muted-foreground">צבע רקע (HSL)</label>
+              <label className="text-xs text-muted-foreground">{t("adminSettings.bgColor")}</label>
               <div className="flex items-center gap-2 mt-1">
                 <div className="w-8 h-8 rounded-lg shrink-0" style={{ backgroundColor: `hsl(${bgColor})` }} />
                 <Input value={bgColor} onChange={e => setBgColor(e.target.value)} className="h-8 bg-surface border-border/50 rounded-lg text-xs" dir="ltr" />
@@ -393,7 +386,7 @@ const AdminSettings = () => {
 
       <div className="fixed bottom-0 inset-x-0 z-50 glass border-t border-border/50 p-4">
         <Button onClick={handleSave} className="w-full h-12 rounded-xl text-base font-bold" disabled={saving}>
-          <Save className="w-5 h-5 ml-2" />{saving ? "שומר..." : "שמור הגדרות"}
+          <Save className="w-5 h-5 ml-2" />{saving ? t("adminSettings.saving") : t("adminSettings.save")}
         </Button>
       </div>
     </div>

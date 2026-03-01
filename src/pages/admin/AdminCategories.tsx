@@ -1,6 +1,6 @@
 import { useState, useMemo, useRef } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowRight, Plus, Edit2, Trash2, X, GripVertical, ChevronDown, ChevronUp, Image as ImageIcon } from "lucide-react";
+import { ArrowRight, ArrowLeft, Plus, Edit2, Trash2, X, GripVertical, ChevronDown, ChevronUp, Image as ImageIcon } from "lucide-react";
 import { useStore, useCategories } from "@/hooks/useStoreData";
 import { adminCreateCategory, adminUpdateCategory, adminDeleteCategory, uploadImage } from "@/lib/adminApi";
 import { Button } from "@/components/ui/button";
@@ -9,6 +9,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import type { Category } from "@/lib/api";
 
 const AdminCategories = () => {
@@ -19,6 +20,9 @@ const AdminCategories = () => {
   const queryClient = useQueryClient();
   const { user, loading: authLoading } = useAuth();
   const { isStoreAdmin, isPlatformAdmin } = useUserRole(store?.id);
+  const { t, isRTL } = useLanguage();
+
+  const BackArrow = isRTL ? ArrowRight : ArrowLeft;
 
   const [showForm, setShowForm] = useState(false);
   const [editingId, setEditingId] = useState<string | null>(null);
@@ -31,7 +35,6 @@ const AdminCategories = () => {
   const [expandedParents, setExpandedParents] = useState<Set<string>>(new Set());
   const imageInputRef = useRef<HTMLInputElement>(null);
 
-  // Organize categories into parent/child hierarchy
   const { parentCategories, childrenMap, standaloneCategories } = useMemo(() => {
     if (!categories) return { parentCategories: [], childrenMap: new Map<string, Category[]>(), standaloneCategories: [] };
     const parents: Category[] = [];
@@ -54,7 +57,6 @@ const AdminCategories = () => {
     return { parentCategories: parents, childrenMap: children, standaloneCategories: standalone };
   }, [categories]);
 
-  // Auth guard
   if (authLoading || storeLoading) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
   }
@@ -62,8 +64,8 @@ const AdminCategories = () => {
   if (!isStoreAdmin && !isPlatformAdmin) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-muted-foreground">
-        <p>אין לך הרשאה לצפות בדף זה</p>
-        <Link to={`/store/${slug}`} className="text-primary hover:underline">חזרה לחנות</Link>
+        <p>{t("common.noPermission")}</p>
+        <Link to={`/store/${slug}`} className="text-primary hover:underline">{t("common.backToStore")}</Link>
       </div>
     );
   }
@@ -99,7 +101,7 @@ const AdminCategories = () => {
 
       if (editingId) {
         await adminUpdateCategory(editingId, { name, name_en: nameEn || undefined, parent_id: parentId, image_url: imageUrl });
-        toast({ title: "הקטגוריה עודכנה" });
+        toast({ title: t("adminCategories.updated") });
       } else {
         const nextSort = (categories?.length ?? 0) + 1;
         await adminCreateCategory({
@@ -111,25 +113,25 @@ const AdminCategories = () => {
           image_url: imageUrl ?? undefined,
           group_key: parentId ? (categories?.find(c => c.id === parentId)?.group_key ?? undefined) : undefined,
         });
-        toast({ title: "הקטגוריה נוצרה" });
+        toast({ title: t("adminCategories.created") });
       }
       queryClient.invalidateQueries({ queryKey: ["categories"] });
       resetForm();
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     } finally {
       setSaving(false);
     }
   };
 
   const handleDelete = async (id: string) => {
-    if (!confirm("למחוק את הקטגוריה?")) return;
+    if (!confirm(t("adminCategories.deleteConfirm"))) return;
     try {
       await adminDeleteCategory(id);
       queryClient.invalidateQueries({ queryKey: ["categories"] });
-      toast({ title: "הקטגוריה הוסרה" });
+      toast({ title: t("adminCategories.deleted") });
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     }
   };
 
@@ -152,7 +154,7 @@ const AdminCategories = () => {
         <p className="font-bold text-sm">{cat.name}</p>
         {cat.name_en && <p className="text-xs text-muted-foreground" dir="ltr">{cat.name_en}</p>}
         {!isChild && childrenMap.has(cat.id) && (
-          <p className="text-[10px] text-primary/70">קטגוריה ראשית · {childrenMap.get(cat.id)!.length} תת-קטגוריות</p>
+          <p className="text-[10px] text-primary/70">{t("adminCategories.mainLabel")} · {childrenMap.get(cat.id)!.length} {t("adminCategories.subCategories")}</p>
         )}
       </div>
       <div className="flex gap-1">
@@ -162,7 +164,7 @@ const AdminCategories = () => {
           </button>
         )}
         {!isChild && (
-          <button onClick={() => openAddSub(cat.id)} className="w-8 h-8 rounded-lg bg-background flex items-center justify-center text-muted-foreground hover:text-primary" title="הוסף תת-קטגוריה">
+          <button onClick={() => openAddSub(cat.id)} className="w-8 h-8 rounded-lg bg-background flex items-center justify-center text-muted-foreground hover:text-primary">
             <Plus className="w-4 h-4" />
           </button>
         )}
@@ -176,14 +178,13 @@ const AdminCategories = () => {
     </div>
   );
 
-  // All parent categories (those that have children)
   const allParentOptions = parentCategories;
 
   return (
     <div className="min-h-screen bg-background pb-6">
       <header className="sticky top-0 z-50 glass border-b border-border/50 flex items-center h-12 px-4">
-        <Link to={`/store/${slug}/admin`} className="text-muted-foreground"><ArrowRight className="w-5 h-5" /></Link>
-        <h1 className="flex-1 text-center font-bold">ניהול קטגוריות</h1>
+        <Link to={`/store/${slug}/admin`} className="text-muted-foreground"><BackArrow className="w-5 h-5" /></Link>
+        <h1 className="flex-1 text-center font-bold">{t("adminCategories.title")}</h1>
         <button onClick={() => { resetForm(); setShowForm(true); }} className="text-primary"><Plus className="w-5 h-5" /></button>
       </header>
 
@@ -192,32 +193,30 @@ const AdminCategories = () => {
           <form onSubmit={handleSubmit} className="space-y-3">
             <div className="flex items-center justify-between">
               <h3 className="font-bold text-sm">
-                {editingId ? "עריכת קטגוריה" : parentId ? "תת-קטגוריה חדשה" : "קטגוריה ראשית חדשה"}
+                {editingId ? t("adminCategories.editCategory") : parentId ? t("adminCategories.newSubCategory") : t("adminCategories.newMainCategory")}
               </h3>
               <button type="button" onClick={resetForm} className="text-muted-foreground"><X className="w-4 h-4" /></button>
             </div>
 
-            {/* Parent selector */}
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">סוג קטגוריה</label>
+              <label className="text-xs text-muted-foreground">{t("adminCategories.categoryType")}</label>
               <select
                 value={parentId ?? ""}
                 onChange={e => setParentId(e.target.value || null)}
                 className="w-full h-10 bg-background border border-border/50 rounded-xl px-3 text-foreground text-sm"
               >
-                <option value="">קטגוריה ראשית (עצמאית)</option>
+                <option value="">{t("adminCategories.mainCategory")}</option>
                 {[...allParentOptions, ...standaloneCategories].map(p => (
-                  <option key={p.id} value={p.id}>תת-קטגוריה של: {p.name}</option>
+                  <option key={p.id} value={p.id}>{t("adminCategories.subOf")} {p.name}</option>
                 ))}
               </select>
             </div>
 
-            <Input placeholder="שם הקטגוריה (עברית)" value={name} onChange={e => setName(e.target.value)} className="h-10 bg-background border-border/50 rounded-xl" required />
-            <Input placeholder="שם באנגלית" value={nameEn} onChange={e => setNameEn(e.target.value)} className="h-10 bg-background border-border/50 rounded-xl" dir="ltr" />
+            <Input placeholder={t("adminCategories.nameHe")} value={name} onChange={e => setName(e.target.value)} className="h-10 bg-background border-border/50 rounded-xl" required />
+            <Input placeholder={t("adminCategories.nameEn")} value={nameEn} onChange={e => setNameEn(e.target.value)} className="h-10 bg-background border-border/50 rounded-xl" dir="ltr" />
 
-            {/* Category image upload */}
             <div className="space-y-1">
-              <label className="text-xs text-muted-foreground">תמונת קטגוריה</label>
+              <label className="text-xs text-muted-foreground">{t("adminCategories.image")}</label>
               <label className="flex items-center gap-3 bg-background rounded-xl p-2.5 cursor-pointer hover:bg-background/80 transition-colors border border-border/50">
                 <div className="w-10 h-10 rounded-full overflow-hidden bg-surface shrink-0 flex items-center justify-center">
                   {imageFile ? (
@@ -228,13 +227,13 @@ const AdminCategories = () => {
                     <ImageIcon className="w-4 h-4 text-muted-foreground" />
                   )}
                 </div>
-                <span className="text-xs text-primary">{imageFile || existingImageUrl ? "החלף תמונה" : "הוסף תמונה"}</span>
+                <span className="text-xs text-primary">{imageFile || existingImageUrl ? t("adminCategories.changeImage") : t("adminCategories.addImage")}</span>
                 <input ref={imageInputRef} type="file" accept="image/*,video/*" className="hidden" onChange={e => { if (e.target.files?.[0]) setImageFile(e.target.files[0]); }} />
               </label>
             </div>
 
             <Button type="submit" className="w-full h-10 rounded-xl" disabled={saving || !name}>
-              {saving ? "שומר..." : editingId ? "עדכן" : "צור"}
+              {saving ? t("common.saving") : editingId ? t("adminCategories.update") : t("adminCategories.create")}
             </Button>
           </form>
         </div>
@@ -244,7 +243,6 @@ const AdminCategories = () => {
         <div className="p-4 space-y-2">{[1,2,3].map(i => <div key={i} className="h-14 bg-surface rounded-xl animate-pulse" />)}</div>
       ) : categories && categories.length > 0 ? (
         <div className="p-4 space-y-2">
-          {/* Parent categories with their children */}
           {parentCategories.map(parent => (
             <div key={parent.id} className="space-y-1">
               {renderCategoryRow(parent, false)}
@@ -254,18 +252,17 @@ const AdminCategories = () => {
             </div>
           ))}
 
-          {/* Standalone categories (no parent, no children) */}
           {standaloneCategories.length > 0 && parentCategories.length > 0 && (
             <div className="border-t border-border/30 pt-3 mt-3">
-              <p className="text-xs text-muted-foreground mb-2 px-1">קטגוריות עצמאיות</p>
+              <p className="text-xs text-muted-foreground mb-2 px-1">{t("adminCategories.standalone")}</p>
             </div>
           )}
           {standaloneCategories.map(cat => renderCategoryRow(cat, false))}
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-          <p>אין קטגוריות</p>
-          <button onClick={() => setShowForm(true)} className="text-primary text-sm mt-2 hover:underline">הוסף קטגוריה ראשונה</button>
+          <p>{t("adminCategories.none")}</p>
+          <button onClick={() => setShowForm(true)} className="text-primary text-sm mt-2 hover:underline">{t("adminCategories.addFirst")}</button>
         </div>
       )}
     </div>

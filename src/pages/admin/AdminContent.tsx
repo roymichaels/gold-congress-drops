@@ -1,6 +1,6 @@
 import { useState } from "react";
 import { useParams, Link, Navigate } from "react-router-dom";
-import { ArrowRight, Plus, X, Image as ImageIcon, Trash2 } from "lucide-react";
+import { ArrowRight, ArrowLeft, Plus, X, Image as ImageIcon, Trash2 } from "lucide-react";
 import { useStore, useStoreContent } from "@/hooks/useStoreData";
 import { adminCreateContent, adminDeleteContent, uploadImage } from "@/lib/adminApi";
 import { Button } from "@/components/ui/button";
@@ -10,13 +10,7 @@ import { useToast } from "@/hooks/use-toast";
 import { useQueryClient } from "@tanstack/react-query";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useAuth } from "@/contexts/AuthContext";
-
-const contentTypes = [
-  { value: "post", label: "פוסט" },
-  { value: "story", label: "סטורי" },
-  { value: "highlight", label: "היילייט" },
-  { value: "reel", label: "ריל" },
-] as const;
+import { useLanguage } from "@/contexts/LanguageContext";
 
 const AdminContent = () => {
   const { slug } = useParams<{ slug: string }>();
@@ -26,6 +20,16 @@ const AdminContent = () => {
   const queryClient = useQueryClient();
   const { user, loading: authLoading } = useAuth();
   const { isStoreAdmin, isPlatformAdmin } = useUserRole(store?.id);
+  const { t, isRTL } = useLanguage();
+
+  const BackArrow = isRTL ? ArrowRight : ArrowLeft;
+
+  const contentTypes = [
+    { value: "post" as const, label: t("adminContent.post") },
+    { value: "story" as const, label: t("adminContent.story") },
+    { value: "highlight" as const, label: t("adminContent.highlight") },
+    { value: "reel" as const, label: t("adminContent.reel") },
+  ];
 
   const [showForm, setShowForm] = useState(false);
   const [type, setType] = useState<"post" | "story" | "highlight" | "reel">("post");
@@ -34,7 +38,6 @@ const AdminContent = () => {
   const [mediaFiles, setMediaFiles] = useState<File[]>([]);
   const [saving, setSaving] = useState(false);
 
-  // Auth guard
   if (authLoading || storeLoading) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
   }
@@ -42,8 +45,8 @@ const AdminContent = () => {
   if (!isStoreAdmin && !isPlatformAdmin) {
     return (
       <div className="min-h-screen bg-background flex flex-col items-center justify-center gap-3 text-muted-foreground">
-        <p>אין לך הרשאה לצפות בדף זה</p>
-        <Link to={`/store/${slug}`} className="text-primary hover:underline">חזרה לחנות</Link>
+        <p>{t("common.noPermission")}</p>
+        <Link to={`/store/${slug}`} className="text-primary hover:underline">{t("common.backToStore")}</Link>
       </div>
     );
   }
@@ -66,10 +69,10 @@ const AdminContent = () => {
         expires_at: type === "story" ? new Date(Date.now() + 24 * 60 * 60 * 1000).toISOString() : undefined,
       });
       queryClient.invalidateQueries({ queryKey: ["store_content"] });
-      toast({ title: "התוכן נוצר" });
+      toast({ title: t("adminContent.created") });
       resetForm();
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     } finally {
       setSaving(false);
     }
@@ -79,17 +82,17 @@ const AdminContent = () => {
     try {
       await adminDeleteContent(id);
       queryClient.invalidateQueries({ queryKey: ["store_content"] });
-      toast({ title: "התוכן הוסר" });
+      toast({ title: t("adminContent.deleted") });
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     }
   };
 
   return (
     <div className="min-h-screen bg-background pb-6">
       <header className="sticky top-0 z-50 glass border-b border-border/50 flex items-center h-12 px-4">
-        <Link to={`/store/${slug}/admin`} className="text-muted-foreground"><ArrowRight className="w-5 h-5" /></Link>
-        <h1 className="flex-1 text-center font-bold">ניהול תוכן</h1>
+        <Link to={`/store/${slug}/admin`} className="text-muted-foreground"><BackArrow className="w-5 h-5" /></Link>
+        <h1 className="flex-1 text-center font-bold">{t("adminContent.title")}</h1>
         <button onClick={() => { resetForm(); setShowForm(true); }} className="text-primary"><Plus className="w-5 h-5" /></button>
       </header>
 
@@ -97,9 +100,9 @@ const AdminContent = () => {
         <div className="fixed inset-0 z-50 bg-background overflow-y-auto">
           <header className="sticky top-0 z-50 glass border-b border-border/50 flex items-center h-12 px-4">
             <button onClick={resetForm} className="text-muted-foreground"><X className="w-5 h-5" /></button>
-            <h1 className="flex-1 text-center font-bold">תוכן חדש</h1>
+            <h1 className="flex-1 text-center font-bold">{t("adminContent.newContent")}</h1>
             <button onClick={handleSubmit} disabled={saving} className="text-primary font-bold text-sm">
-              {saving ? "שומר..." : "פרסם"}
+              {saving ? t("common.saving") : t("adminContent.publish")}
             </button>
           </header>
           <form onSubmit={handleSubmit} className="p-4 space-y-4">
@@ -123,15 +126,15 @@ const AdminContent = () => {
               ))}
               <label className="w-24 h-24 shrink-0 rounded-xl bg-surface border-2 border-dashed border-border flex flex-col items-center justify-center cursor-pointer hover:border-primary/50">
                 <ImageIcon className="w-6 h-6 text-muted-foreground mb-1" />
-                <span className="text-[10px] text-muted-foreground">הוסף מדיה</span>
+                <span className="text-[10px] text-muted-foreground">{t("adminContent.addMedia")}</span>
                 <input type="file" accept="image/*,video/*" multiple className="hidden" onChange={e => {
                   if (e.target.files) setMediaFiles(prev => [...prev, ...Array.from(e.target.files!)]);
                 }} />
               </label>
             </div>
 
-            <Input placeholder="כותרת" value={title} onChange={e => setTitle(e.target.value)} className="h-12 bg-surface border-border/50 rounded-xl" />
-            <Textarea placeholder="כיתוב..." value={caption} onChange={e => setCaption(e.target.value)} className="bg-surface border-border/50 rounded-xl min-h-[100px]" />
+            <Input placeholder={t("adminContent.contentTitle")} value={title} onChange={e => setTitle(e.target.value)} className="h-12 bg-surface border-border/50 rounded-xl" />
+            <Textarea placeholder={t("adminContent.caption")} value={caption} onChange={e => setCaption(e.target.value)} className="bg-surface border-border/50 rounded-xl min-h-[100px]" />
           </form>
         </div>
       )}
@@ -150,7 +153,7 @@ const AdminContent = () => {
                 )
               ) : (
                 <div className="w-full h-full flex items-center justify-center text-xs text-muted-foreground p-2 text-center">
-                  {item.caption?.slice(0, 50) ?? item.title ?? "תוכן"}
+                  {item.caption?.slice(0, 50) ?? item.title ?? t("admin.content")}
                 </div>
               )}
               <div className="absolute inset-0 bg-black/50 opacity-0 group-hover:opacity-100 transition-opacity flex items-center justify-center">
@@ -166,8 +169,8 @@ const AdminContent = () => {
         </div>
       ) : (
         <div className="flex flex-col items-center justify-center py-20 text-muted-foreground">
-          <p>אין תוכן</p>
-          <button onClick={() => setShowForm(true)} className="text-primary text-sm mt-2 hover:underline">צור תוכן ראשון</button>
+          <p>{t("adminContent.none")}</p>
+          <button onClick={() => setShowForm(true)} className="text-primary text-sm mt-2 hover:underline">{t("adminContent.createFirst")}</button>
         </div>
       )}
     </div>
