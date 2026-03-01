@@ -1,9 +1,10 @@
 import { useParams, Link } from "react-router-dom";
-import { ArrowRight, ShoppingBag, Edit2 } from "lucide-react";
+import { ArrowRight, ArrowLeft, ShoppingBag, Edit2 } from "lucide-react";
 import { useProduct, usePriceTiers, useStore, useCategories } from "@/hooks/useStoreData";
 import { useCart } from "@/contexts/CartContext";
 import { useUserRole } from "@/hooks/useUserRole";
 import { useStoreTheme } from "@/hooks/useStoreTheme";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useState, useMemo } from "react";
 import { AnimatePresence } from "framer-motion";
 import { Button } from "@/components/ui/button";
@@ -18,11 +19,14 @@ const ProductDetail = () => {
   const { data: categories } = useCategories(store?.id ?? "");
   const { addItem } = useCart();
   const { isStoreAdmin } = useUserRole(store?.id);
+  const { t, isRTL } = useLanguage();
   const { toast } = useToast();
   const [quantity, setQuantity] = useState(1);
   const [activeImage, setActiveImage] = useState(0);
   const [showWizard, setShowWizard] = useState(false);
   useStoreTheme(store);
+
+  const BackArrow = isRTL ? ArrowRight : ArrowLeft;
 
   const currentTier = useMemo(() => {
     if (!tiers || tiers.length === 0) return null;
@@ -32,43 +36,35 @@ const ProductDetail = () => {
   const handleAddToCart = () => {
     if (!product || !currentTier) return;
     addItem({
-      productId: product.id,
-      storeId: product.store_id,
-      name: product.name,
-      image: product.images?.[0] ?? "",
-      quantity,
-      unitPrice: currentTier.price_per_unit,
+      productId: product.id, storeId: product.store_id, name: product.name,
+      image: product.images?.[0] ?? "", quantity, unitPrice: currentTier.price_per_unit,
       tierLabel: currentTier.label ?? "",
     });
-    toast({ title: "נוסף לעגלה", description: `${product.name} x${quantity}` });
+    toast({ title: t("product.addedToCart"), description: `${product.name} x${quantity}` });
   };
 
   if (isLoading) {
     return <div className="min-h-screen bg-background flex items-center justify-center"><div className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full animate-spin" /></div>;
   }
-
   if (!product) {
-    return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">מוצר לא נמצא</div>;
+    return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">{t("product.notFound")}</div>;
   }
 
-  const strainLabel = product.strain_type === "indica" ? "אינדיקה" : product.strain_type === "sativa" ? "סאטיבה" : product.strain_type === "hybrid" ? "היברידי" : null;
+  const strainLabel = product.strain_type === "indica" ? t("strain.indica") : product.strain_type === "sativa" ? t("strain.sativa") : product.strain_type === "hybrid" ? t("strain.hybrid") : null;
 
   return (
     <div className="min-h-screen bg-background pb-24">
       <header className="sticky top-0 z-50 glass border-b border-border/50 flex items-center h-12 px-4">
-        <Link to={`/store/${slug}`} className="text-muted-foreground hover:text-foreground"><ArrowRight className="w-5 h-5" /></Link>
+        <Link to={`/store/${slug}`} className="text-muted-foreground hover:text-foreground"><BackArrow className="w-5 h-5" /></Link>
         <h1 className="flex-1 text-center font-bold text-sm truncate">{product.name}</h1>
         <div className="flex items-center gap-2">
           {isStoreAdmin && (
-            <button onClick={() => setShowWizard(true)} className="text-muted-foreground hover:text-primary">
-              <Edit2 className="w-5 h-5" />
-            </button>
+            <button onClick={() => setShowWizard(true)} className="text-muted-foreground hover:text-primary"><Edit2 className="w-5 h-5" /></button>
           )}
           <Link to={`/store/${slug}/cart`} className="text-muted-foreground hover:text-foreground"><ShoppingBag className="w-5 h-5" /></Link>
         </div>
       </header>
 
-      {/* Media gallery */}
       <div className="aspect-square bg-surface relative overflow-hidden">
         {product.images?.length > 0 ? (
           /\.(mp4|webm|mov|avi|mkv)(\?|$)/i.test(product.images[activeImage]) ? (
@@ -89,7 +85,6 @@ const ProductDetail = () => {
       </div>
 
       <div className="p-4 space-y-4">
-        {/* Name + strain */}
         <div>
           <div className="flex items-center gap-2 mb-1">
             <h2 className="text-xl font-bold">{product.name}</h2>
@@ -106,10 +101,9 @@ const ProductDetail = () => {
 
         {product.description && <p className="text-sm text-muted-foreground">{product.description}</p>}
 
-        {/* Price tiers */}
         {tiers && tiers.length > 0 && (
           <div className="bg-surface rounded-xl p-4">
-            <h3 className="font-bold text-sm mb-3">מחירון</h3>
+            <h3 className="font-bold text-sm mb-3">{t("product.priceList")}</h3>
             <div className="space-y-2">
               {tiers.map(tier => (
                 <div key={tier.id} className={`flex justify-between items-center p-2 rounded-lg transition-colors ${currentTier?.id === tier.id ? "bg-primary/10 border border-primary/30" : "bg-background/50"}`}>
@@ -121,36 +115,27 @@ const ProductDetail = () => {
           </div>
         )}
 
-        {/* Quantity selector */}
         <div className="flex items-center gap-4">
-          <span className="text-sm font-medium">כמות:</span>
+          <span className="text-sm font-medium">{t("product.quantity")}</span>
           <div className="flex items-center gap-3 bg-surface rounded-xl">
             <button onClick={() => setQuantity(q => Math.max(1, q - 1))} className="w-10 h-10 flex items-center justify-center text-lg font-bold hover:bg-surface-hover rounded-r-xl">-</button>
             <span className="font-bold w-8 text-center">{quantity}</span>
             <button onClick={() => setQuantity(q => q + 1)} className="w-10 h-10 flex items-center justify-center text-lg font-bold hover:bg-surface-hover rounded-l-xl">+</button>
           </div>
-          {currentTier && <span className="text-sm text-muted-foreground mr-auto">₪{(quantity * currentTier.price_per_unit).toFixed(0)}</span>}
+          {currentTier && <span className="text-sm text-muted-foreground">₪{(quantity * currentTier.price_per_unit).toFixed(0)}</span>}
         </div>
       </div>
 
-      {/* Fixed bottom bar */}
       <div className="fixed bottom-0 inset-x-0 z-50 glass border-t border-border/50 p-4">
         <Button onClick={handleAddToCart} className="w-full h-12 rounded-xl text-base font-bold" disabled={!currentTier}>
-          <ShoppingBag className="w-5 h-5 ml-2" />
-          הוסף לעגלה {currentTier ? `• ₪${(quantity * currentTier.price_per_unit).toFixed(0)}` : ""}
+          <ShoppingBag className="w-5 h-5 mx-2" />
+          {t("product.addToCart")} {currentTier ? `• ₪${(quantity * currentTier.price_per_unit).toFixed(0)}` : ""}
         </Button>
       </div>
 
-      {/* Edit Wizard */}
       <AnimatePresence>
         {showWizard && store && categories && (
-          <ProductWizard
-            storeId={store.id}
-            categories={categories}
-            onClose={() => setShowWizard(false)}
-            editProduct={product}
-            editTiers={tiers}
-          />
+          <ProductWizard storeId={store.id} categories={categories} onClose={() => setShowWizard(false)} editProduct={product} editTiers={tiers} />
         )}
       </AnimatePresence>
     </div>

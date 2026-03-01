@@ -1,13 +1,15 @@
 import { useState, useRef, useEffect } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { motion, AnimatePresence } from "framer-motion";
-import { ChevronDown, User, LogOut, Shield, Plus, FileText, Lock, Radio, Fingerprint, Eye, Store } from "lucide-react";
+import { ChevronDown, User, LogOut, Shield, Plus, Lock, Radio, Fingerprint, Eye, Store, Globe } from "lucide-react";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { useQuery } from "@tanstack/react-query";
 import { supabase } from "@/integrations/supabase/client";
 
 const Landing = () => {
   const { user, signOut } = useAuth();
+  const { t, lang, setLang } = useLanguage();
   const navigate = useNavigate();
   const [dropdownOpen, setDropdownOpen] = useState(false);
   const dropdownRef = useRef<HTMLDivElement>(null);
@@ -55,7 +57,7 @@ const Landing = () => {
   // Glitch effect
   useEffect(() => {
     const chars = "אבגדהוזחטיכלמנסעפצקרשתABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789@#$%";
-    const original = "אנדרגראונד";
+    const original = lang === "he" ? "אנדרגראונד" : "UNDERGROUND";
     let interval: ReturnType<typeof setInterval>;
     const trigger = () => {
       let iterations = 0;
@@ -73,7 +75,7 @@ const Landing = () => {
     trigger();
     const loop = setInterval(trigger, 8000);
     return () => { clearInterval(interval); clearInterval(loop); };
-  }, []);
+  }, [lang]);
 
   // Scan line
   useEffect(() => {
@@ -112,6 +114,15 @@ const Landing = () => {
                   transition={{ duration: 0.15 }}
                   className="absolute top-full right-0 mt-2 w-60 bg-card border border-border/50 rounded-xl shadow-2xl overflow-hidden z-50"
                 >
+                  {/* Language switch */}
+                  <button
+                    onClick={() => { setLang(lang === "he" ? "en" : "he"); }}
+                    className="flex items-center gap-3 px-4 py-3 w-full hover:bg-secondary/50 transition-colors border-b border-border/30"
+                  >
+                    <Globe className="w-4 h-4 text-primary" />
+                    <span className="text-sm text-foreground">{t("nav.language")}</span>
+                  </button>
+
                   {user ? (
                     <>
                       <Link to="/profile" onClick={() => setDropdownOpen(false)}
@@ -119,7 +130,7 @@ const Landing = () => {
                         <User className="w-4 h-4 text-primary" />
                         <div className="min-w-0">
                           <p className="text-sm font-medium text-foreground truncate">{displayName}</p>
-                          <p className="text-xs text-muted-foreground">הפרופיל שלי</p>
+                          <p className="text-xs text-muted-foreground">{t("nav.myProfile")}</p>
                         </div>
                       </Link>
                       {adminStores.map(store => (
@@ -132,21 +143,19 @@ const Landing = () => {
                       <Link to="/onboard" onClick={() => setDropdownOpen(false)}
                         className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30">
                         <Plus className="w-4 h-4 text-primary" />
-                        <span className="text-sm text-foreground">פתח חנות חדשה</span>
+                        <span className="text-sm text-foreground">{t("nav.openNewStore")}</span>
                       </Link>
                       {isPlatformAdmin && (
-                        <>
-                          <Link to="/admin/applications" onClick={() => setDropdownOpen(false)}
-                            className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30">
-                            <Shield className="w-4 h-4 text-accent" />
-                            <span className="text-sm text-foreground">פאנל אדמין</span>
-                          </Link>
-                        </>
+                        <Link to="/admin/applications" onClick={() => setDropdownOpen(false)}
+                          className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30">
+                          <Shield className="w-4 h-4 text-accent" />
+                          <span className="text-sm text-foreground">{t("nav.adminPanel")}</span>
+                        </Link>
                       )}
                       <button onClick={async () => { setDropdownOpen(false); await signOut(); }}
                         className="flex items-center gap-3 px-4 py-3 w-full hover:bg-destructive/10 transition-colors text-destructive">
                         <LogOut className="w-4 h-4" />
-                        <span className="text-sm">יציאה</span>
+                        <span className="text-sm">{t("nav.logout")}</span>
                       </button>
                     </>
                   ) : (
@@ -154,12 +163,12 @@ const Landing = () => {
                       <Link to="/login" onClick={() => setDropdownOpen(false)}
                         className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors border-b border-border/30">
                         <User className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm text-foreground">התחברות</span>
+                        <span className="text-sm text-foreground">{t("nav.login")}</span>
                       </Link>
                       <Link to="/register" onClick={() => setDropdownOpen(false)}
                         className="flex items-center gap-3 px-4 py-3 hover:bg-secondary/50 transition-colors">
                         <User className="w-4 h-4 text-primary" />
-                        <span className="text-sm text-primary font-medium">הרשמה</span>
+                        <span className="text-sm text-primary font-medium">{t("nav.register")}</span>
                       </Link>
                     </>
                   )}
@@ -229,9 +238,9 @@ const Landing = () => {
             transition={{ delay: 0.8 }}
             className="text-base md:text-lg text-muted-foreground mb-10 font-mono leading-relaxed"
           >
-            <span className="text-primary">{">"}</span> רשת מוצפנת. גישה בהזמנה בלבד.
+            <span className="text-primary">{">"}</span> {t("landing.subtitle1")}
             <br />
-            <span className="text-primary">{">"}</span> קבל את הלינק שלך. היכנס לחנות. בצע את ההזמנה.
+            <span className="text-primary">{">"}</span> {t("landing.subtitle2")}
           </motion.p>
 
           {/* Feature cards */}
@@ -242,9 +251,9 @@ const Landing = () => {
             className="grid grid-cols-3 gap-3 max-w-md mx-auto mb-10"
           >
             {[
-              { icon: Lock, label: "מוצפן", sub: "END-TO-END" },
-              { icon: Eye, label: "אנונימי", sub: "NO TRACE" },
-              { icon: Fingerprint, label: "מאובטח", sub: "VERIFIED" },
+              { icon: Lock, label: t("landing.encrypted"), sub: "END-TO-END" },
+              { icon: Eye, label: t("landing.anonymous"), sub: "NO TRACE" },
+              { icon: Fingerprint, label: t("landing.secure"), sub: "VERIFIED" },
             ].map((item, i) => (
               <motion.div
                 key={i}
@@ -273,7 +282,7 @@ const Landing = () => {
             >
               <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent -translate-x-full group-hover:translate-x-full transition-transform duration-700" />
               <Radio className="w-4 h-4" />
-              <span>פתח חנות ברשת</span>
+              <span>{t("landing.openStore")}</span>
             </Link>
             {!user && (
               <Link
@@ -285,8 +294,6 @@ const Landing = () => {
             )}
           </motion.div>
         </motion.div>
-
-        {/* Bottom terminal text */}
       </section>
 
       {/* How it works section */}
@@ -300,14 +307,14 @@ const Landing = () => {
             className="text-center mb-16"
           >
             <p className="text-[10px] font-mono text-primary tracking-[0.4em] uppercase mb-3">PROTOCOL</p>
-            <h2 className="text-3xl md:text-4xl font-black font-display text-foreground">איך זה עובד</h2>
+            <h2 className="text-3xl md:text-4xl font-black font-display text-foreground">{t("landing.howItWorks")}</h2>
           </motion.div>
 
           <div className="space-y-0">
             {[
-              { step: "01", title: "פתח חנות", desc: "הירשם, בחר שם, שלם בקריפטו. החנות שלך תאושר תוך דקות.", icon: Plus },
-              { step: "02", title: "שתף את הלינק", desc: "כל חנות מקבלת כתובת ייחודית. שתף רק עם מי שאתה רוצה.", icon: Lock },
-              { step: "03", title: "קבל הזמנות", desc: "הלקוחות מזמינים ישירות. תשלום במזומן. פשוט ומאובטח.", icon: Radio },
+              { step: "01", title: t("landing.step1Title"), desc: t("landing.step1Desc"), icon: Plus },
+              { step: "02", title: t("landing.step2Title"), desc: t("landing.step2Desc"), icon: Lock },
+              { step: "03", title: t("landing.step3Title"), desc: t("landing.step3Desc"), icon: Radio },
             ].map((item, i) => (
               <motion.div
                 key={i}

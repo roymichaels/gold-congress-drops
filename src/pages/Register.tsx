@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { Link, useNavigate } from "react-router-dom";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Input } from "@/components/ui/input";
 import { Button } from "@/components/ui/button";
-import { ArrowRight, Shield } from "lucide-react";
+import { ArrowRight, ArrowLeft, Shield } from "lucide-react";
 import { useToast } from "@/hooks/use-toast";
 import { usernameSchema, passwordSchema, displayNameSchema, phoneSchema, getPasswordStrength } from "@/lib/validation";
 
@@ -15,10 +16,20 @@ const Register = () => {
   const [loading, setLoading] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const { signUp } = useAuth();
+  const { t, lang, isRTL } = useLanguage();
   const navigate = useNavigate();
   const { toast } = useToast();
 
+  const BackArrow = isRTL ? ArrowRight : ArrowLeft;
   const strength = getPasswordStrength(password);
+
+  const strengthLabels = [
+    t("validation.passwordWeak"),
+    t("validation.passwordFair"),
+    t("validation.passwordMedium"),
+    t("validation.passwordStrong"),
+    t("validation.passwordVeryStrong"),
+  ];
 
   const validate = (): boolean => {
     const errs: Record<string, string> = {};
@@ -41,10 +52,10 @@ const Register = () => {
     try {
       const email = `${username.toLowerCase().trim()}@underground.app`;
       await signUp(email, password, displayName || username);
-      toast({ title: "נרשמת בהצלחה!", description: "ברוך הבא לאנדרגראונד" });
+      toast({ title: t("register.success"), description: t("register.welcome") });
       navigate("/");
     } catch (error: any) {
-      toast({ title: "שגיאה", description: error.message?.includes("already") ? "שם משתמש כבר קיים" : "שגיאה בהרשמה", variant: "destructive" });
+      toast({ title: t("common.error"), description: error.message?.includes("already") ? t("register.usernameExists") : t("register.errorGeneric"), variant: "destructive" });
     } finally {
       setLoading(false);
     }
@@ -54,9 +65,9 @@ const Register = () => {
     <div className="min-h-screen bg-background flex flex-col">
       <header className="flex items-center h-14 px-4 border-b border-border/50">
         <Link to="/" className="text-muted-foreground hover:text-foreground">
-          <ArrowRight className="w-6 h-6" />
+          <BackArrow className="w-6 h-6" />
         </Link>
-        <h1 className="flex-1 text-center font-bold font-display text-gradient-blue">אנדרגראונד</h1>
+        <h1 className="flex-1 text-center font-bold font-display text-gradient-blue">{t("landing.title")}</h1>
         <div className="w-6" />
       </header>
 
@@ -64,59 +75,36 @@ const Register = () => {
         <form onSubmit={handleSubmit} className="w-full max-w-sm space-y-4">
           <div className="text-center mb-6">
             <Shield className="w-10 h-10 text-primary mx-auto mb-2" />
-            <h2 className="text-2xl font-bold">הרשמה מאובטחת</h2>
+            <h2 className="text-2xl font-bold">{t("register.title")}</h2>
           </div>
 
           <div>
-            <Input
-              placeholder="שם משתמש (באנגלית)"
-              value={username}
+            <Input placeholder={t("register.username")} value={username}
               onChange={e => { setUsername(e.target.value); setErrors(prev => ({ ...prev, username: "" })); }}
               className={`h-12 bg-surface border-border/50 rounded-xl ${errors.username ? "border-destructive" : ""}`}
-              required
-              dir="ltr"
-              autoComplete="username"
-              maxLength={30}
-            />
+              required dir="ltr" autoComplete="username" maxLength={30} />
             {errors.username && <p className="text-xs text-destructive mt-1">{errors.username}</p>}
           </div>
 
           <div>
-            <Input
-              placeholder="שם תצוגה (אופציונלי)"
-              value={displayName}
+            <Input placeholder={t("register.displayName")} value={displayName}
               onChange={e => { setDisplayName(e.target.value); setErrors(prev => ({ ...prev, displayName: "" })); }}
-              className="h-12 bg-surface border-border/50 rounded-xl"
-              maxLength={50}
-            />
+              className="h-12 bg-surface border-border/50 rounded-xl" maxLength={50} />
             {errors.displayName && <p className="text-xs text-destructive mt-1">{errors.displayName}</p>}
           </div>
 
           <div>
-            <Input
-              placeholder="טלפון (אופציונלי)"
-              value={phone}
+            <Input placeholder={t("register.phone")} value={phone}
               onChange={e => { setPhone(e.target.value); setErrors(prev => ({ ...prev, phone: "" })); }}
-              className="h-12 bg-surface border-border/50 rounded-xl"
-              dir="ltr"
-              type="tel"
-              maxLength={20}
-            />
+              className="h-12 bg-surface border-border/50 rounded-xl" dir="ltr" type="tel" maxLength={20} />
             {errors.phone && <p className="text-xs text-destructive mt-1">{errors.phone}</p>}
           </div>
 
           <div>
-            <Input
-              type="password"
-              placeholder="סיסמה (8+ תווים, אותיות, מספרים, סימנים)"
-              value={password}
+            <Input type="password" placeholder={t("register.password")} value={password}
               onChange={e => { setPassword(e.target.value); setErrors(prev => ({ ...prev, password: "" })); }}
               className={`h-12 bg-surface border-border/50 rounded-xl ${errors.password ? "border-destructive" : ""}`}
-              required
-              dir="ltr"
-              autoComplete="new-password"
-              maxLength={128}
-            />
+              required dir="ltr" autoComplete="new-password" maxLength={128} />
             {password && (
               <div className="mt-2 space-y-1">
                 <div className="flex gap-1">
@@ -125,7 +113,7 @@ const Register = () => {
                   ))}
                 </div>
                 <p className={`text-xs ${strength.score >= 3 ? "text-green-400" : strength.score >= 2 ? "text-yellow-400" : "text-destructive"}`}>
-                  חוזק סיסמה: {strength.label}
+                  {t("register.passwordStrength")} {strengthLabels[strength.score]}
                 </p>
               </div>
             )}
@@ -133,12 +121,12 @@ const Register = () => {
           </div>
 
           <Button type="submit" className="w-full h-12 rounded-xl text-base font-bold" disabled={loading}>
-            {loading ? "נרשם..." : "צור חשבון מאובטח"}
+            {loading ? t("register.loading") : t("register.submit")}
           </Button>
 
           <p className="text-center text-sm text-muted-foreground">
-            כבר יש לך חשבון?{" "}
-            <Link to="/login" className="text-primary hover:underline">התחברות</Link>
+            {t("register.hasAccount")}{" "}
+            <Link to="/login" className="text-primary hover:underline">{t("nav.login")}</Link>
           </p>
         </form>
       </div>
