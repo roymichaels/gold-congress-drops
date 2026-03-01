@@ -2,9 +2,10 @@ import { useState, useEffect } from "react";
 import { useNavigate } from "react-router-dom";
 import { useQuery, useQueryClient } from "@tanstack/react-query";
 import { motion } from "framer-motion";
-import { ArrowRight, Check, X, Clock, Loader2, Plus, Trash2, ExternalLink, Image, MessageSquare, Hash, User, Store, CreditCard, Eye, Settings, Package } from "lucide-react";
+import { ArrowRight, ArrowLeft, Check, X, Clock, Loader2, Plus, Trash2, ExternalLink, Image, MessageSquare, Hash, User, Store, CreditCard, Eye, Settings, Package } from "lucide-react";
 import { supabase } from "@/integrations/supabase/client";
 import { useAuth } from "@/contexts/AuthContext";
+import { useLanguage } from "@/contexts/LanguageContext";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Textarea } from "@/components/ui/textarea";
@@ -44,35 +45,35 @@ interface CryptoOption {
   is_active: boolean;
 }
 
-const statusConfig: Record<string, { text: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
-  pending: { text: "ממתין", variant: "secondary" },
-  approved: { text: "אושר", variant: "default" },
-  rejected: { text: "נדחה", variant: "destructive" },
-};
-
 const AdminApplications = () => {
   const { user } = useAuth();
   const navigate = useNavigate();
   const { toast } = useToast();
   const qc = useQueryClient();
+  const { t, lang, isRTL } = useLanguage();
+
+  const BackArrow = isRTL ? ArrowRight : ArrowLeft;
+
+  const statusConfig: Record<string, { text: string; variant: "default" | "secondary" | "destructive" | "outline" }> = {
+    pending: { text: t("platformAdmin.statusPending"), variant: "secondary" },
+    approved: { text: t("platformAdmin.statusApproved"), variant: "default" },
+    rejected: { text: t("platformAdmin.statusRejected"), variant: "destructive" },
+  };
 
   const [selectedApp, setSelectedApp] = useState<Application | null>(null);
   const [adminNotes, setAdminNotes] = useState("");
   const [processing, setProcessing] = useState(false);
   const [activeTab, setActiveTab] = useState("applications");
 
-  // Crypto options management
   const [showCryptoForm, setShowCryptoForm] = useState(false);
   const [newCoin, setNewCoin] = useState("");
   const [newNetwork, setNewNetwork] = useState("");
   const [newAddress, setNewAddress] = useState("");
 
-  // Platform settings
   const [contactTelegram, setContactTelegram] = useState("");
   const [contactMessage, setContactMessage] = useState("");
   const [savingSettings, setSavingSettings] = useState(false);
 
-  // Check platform admin
   const { data: isPlatformAdmin = false, isLoading: roleLoading } = useQuery({
     queryKey: ["user_role", "platform_admin", user?.id],
     queryFn: async () => {
@@ -83,7 +84,6 @@ const AdminApplications = () => {
     enabled: !!user?.id,
   });
 
-  // Fetch applications
   const { data: applications = [], isLoading } = useQuery({
     queryKey: ["store_applications"],
     queryFn: async () => {
@@ -97,7 +97,6 @@ const AdminApplications = () => {
     enabled: isPlatformAdmin,
   });
 
-  // Fetch crypto options
   const { data: cryptoOptions = [] } = useQuery({
     queryKey: ["crypto_options_admin"],
     queryFn: async () => {
@@ -108,7 +107,6 @@ const AdminApplications = () => {
     enabled: isPlatformAdmin,
   });
 
-  // Fetch all stores
   const { data: allStores = [] } = useQuery({
     queryKey: ["admin_all_stores"],
     queryFn: async () => {
@@ -122,7 +120,6 @@ const AdminApplications = () => {
     enabled: isPlatformAdmin,
   });
 
-  // Fetch platform settings
   const { data: platformSettings } = useQuery({
     queryKey: ["platform_settings"],
     queryFn: async () => {
@@ -150,9 +147,9 @@ const AdminApplications = () => {
       await supabase.from("platform_settings" as any).upsert({ key: "onboard_contact_telegram", value: contactTelegram.trim(), updated_at: new Date().toISOString() } as any);
       await supabase.from("platform_settings" as any).upsert({ key: "onboard_contact_message", value: contactMessage.trim(), updated_at: new Date().toISOString() } as any);
       qc.invalidateQueries({ queryKey: ["platform_settings"] });
-      toast({ title: "הגדרות נשמרו" });
+      toast({ title: t("platformAdmin.settingsSaved") });
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     } finally {
       setSavingSettings(false);
     }
@@ -187,12 +184,12 @@ const AdminApplications = () => {
         .eq("id", app.id);
       if (updateErr) throw updateErr;
 
-      toast({ title: "חנות אושרה!", description: `${app.store_name} נוצרה בהצלחה` });
+      toast({ title: t("platformAdmin.storeApproved"), description: `${app.store_name} ${t("platformAdmin.createdSuccess")}` });
       qc.invalidateQueries({ queryKey: ["store_applications"] });
       setSelectedApp(null);
       setAdminNotes("");
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     } finally {
       setProcessing(false);
     }
@@ -206,12 +203,12 @@ const AdminApplications = () => {
         .update({ status: "rejected", admin_notes: adminNotes || null })
         .eq("id", app.id);
       if (error) throw error;
-      toast({ title: "הבקשה נדחתה" });
+      toast({ title: t("platformAdmin.requestRejected") });
       qc.invalidateQueries({ queryKey: ["store_applications"] });
       setSelectedApp(null);
       setAdminNotes("");
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     } finally {
       setProcessing(false);
     }
@@ -226,28 +223,28 @@ const AdminApplications = () => {
         wallet_address: newAddress.trim(),
       });
       if (error) throw error;
-      toast({ title: "אפשרות תשלום נוספה" });
+      toast({ title: t("platformAdmin.cryptoAdded") });
       qc.invalidateQueries({ queryKey: ["crypto_options_admin"] });
       qc.invalidateQueries({ queryKey: ["crypto_payment_options"] });
       setNewCoin(""); setNewNetwork(""); setNewAddress(""); setShowCryptoForm(false);
     } catch (err: any) {
-      toast({ title: "שגיאה", description: err.message, variant: "destructive" });
+      toast({ title: t("common.error"), description: err.message, variant: "destructive" });
     }
   };
 
   const deleteCryptoOption = async (id: string) => {
-    if (!confirm("למחוק אפשרות תשלום זו?")) return;
+    if (!confirm(t("platformAdmin.deleteCrypto"))) return;
     const { error } = await supabase.from("crypto_payment_options").update({ is_active: false }).eq("id", id);
-    if (error) { toast({ title: "שגיאה", description: error.message, variant: "destructive" }); return; }
+    if (error) { toast({ title: t("common.error"), description: error.message, variant: "destructive" }); return; }
     qc.invalidateQueries({ queryKey: ["crypto_options_admin"] });
     qc.invalidateQueries({ queryKey: ["crypto_payment_options"] });
   };
 
-  if (roleLoading) return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">טוען...</div>;
+  if (roleLoading) return <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">{t("common.loading")}</div>;
   if (!isPlatformAdmin) {
     return (
-      <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground" dir="rtl">
-        <p>אין לך הרשאה לצפות בדף זה</p>
+      <div className="min-h-screen bg-background flex items-center justify-center text-muted-foreground">
+        <p>{t("platformAdmin.noPermission")}</p>
       </div>
     );
   }
@@ -258,85 +255,80 @@ const AdminApplications = () => {
   const activeCrypto = cryptoOptions.filter(o => o.is_active);
 
   return (
-    <div className="min-h-screen bg-background" dir="rtl">
-      {/* Header */}
+    <div className="min-h-screen bg-background">
       <header className="sticky top-0 z-50 border-b border-border/50" style={{ background: "hsl(var(--background) / 0.85)", backdropFilter: "blur(16px)" }}>
         <div className="container flex items-center h-14 px-4">
           <button onClick={() => navigate("/")} className="flex items-center gap-1 text-muted-foreground hover:text-foreground transition-colors">
-            <ArrowRight className="w-5 h-5" />
-            <span className="text-sm">חזרה</span>
+            <BackArrow className="w-5 h-5" />
+            <span className="text-sm">{t("platformAdmin.back")}</span>
           </button>
-          <h1 className="text-lg font-bold font-display mr-4">פאנל אדמין</h1>
+          <h1 className="text-lg font-bold font-display mx-4">{t("platformAdmin.title")}</h1>
           {pendingApps.length > 0 && (
-            <Badge variant="secondary" className="mr-auto bg-primary/20 text-primary border-primary/30">
-              {pendingApps.length} ממתינות
+            <Badge variant="secondary" className="ml-auto bg-primary/20 text-primary border-primary/30">
+              {pendingApps.length} {t("platformAdmin.pendingWaiting")}
             </Badge>
           )}
         </div>
       </header>
 
       <div className="container px-4 py-6 max-w-2xl mx-auto">
-        <Tabs value={activeTab} onValueChange={setActiveTab} dir="rtl">
+        <Tabs value={activeTab} onValueChange={setActiveTab}>
           <TabsList className="w-full grid grid-cols-4 mb-6">
             <TabsTrigger value="applications" className="text-xs">
-              בקשות {pendingApps.length > 0 && `(${pendingApps.length})`}
+              {t("platformAdmin.applications")} {pendingApps.length > 0 && `(${pendingApps.length})`}
             </TabsTrigger>
-            <TabsTrigger value="stores" className="text-xs">חנויות ({allStores.length})</TabsTrigger>
-            <TabsTrigger value="payments" className="text-xs">תשלומים</TabsTrigger>
-            <TabsTrigger value="settings" className="text-xs">הגדרות</TabsTrigger>
+            <TabsTrigger value="stores" className="text-xs">{t("platformAdmin.stores")} ({allStores.length})</TabsTrigger>
+            <TabsTrigger value="payments" className="text-xs">{t("platformAdmin.payments")}</TabsTrigger>
+            <TabsTrigger value="settings" className="text-xs">{t("platformAdmin.settings")}</TabsTrigger>
           </TabsList>
 
-          {/* === Applications Tab === */}
           <TabsContent value="applications" className="space-y-6">
             {isLoading ? (
               <div className="text-center py-12 text-muted-foreground"><Loader2 className="w-6 h-6 animate-spin mx-auto" /></div>
             ) : applications.length === 0 ? (
               <div className="text-center py-16">
                 <Store className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="text-muted-foreground">אין בקשות עדיין</p>
+                <p className="text-muted-foreground">{t("platformAdmin.noApplications")}</p>
               </div>
             ) : (
               <>
-                {/* Pending */}
                 {pendingApps.length > 0 && (
                   <div>
                     <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
                       <Clock className="w-4 h-4 text-yellow-400" />
-                      ממתינות לאישור ({pendingApps.length})
+                      {t("platformAdmin.pendingApproval")} ({pendingApps.length})
                     </h3>
                     <div className="space-y-2">
                       {pendingApps.map(app => (
-                        <ApplicationCard key={app.id} app={app} onClick={() => { setSelectedApp(app); setAdminNotes(app.admin_notes || ""); }} />
+                        <ApplicationCard key={app.id} app={app} statusConfig={statusConfig} lang={lang} onClick={() => { setSelectedApp(app); setAdminNotes(app.admin_notes || ""); }} />
                       ))}
                     </div>
                   </div>
                 )}
 
-                {/* Approved */}
                 {approvedApps.length > 0 && (
                   <div>
                     <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
                       <Check className="w-4 h-4 text-green-400" />
-                      אושרו ({approvedApps.length})
+                      {t("platformAdmin.approved")} ({approvedApps.length})
                     </h3>
                     <div className="space-y-2">
                       {approvedApps.map(app => (
-                        <ApplicationCard key={app.id} app={app} onClick={() => { setSelectedApp(app); setAdminNotes(app.admin_notes || ""); }} />
+                        <ApplicationCard key={app.id} app={app} statusConfig={statusConfig} lang={lang} onClick={() => { setSelectedApp(app); setAdminNotes(app.admin_notes || ""); }} />
                       ))}
                     </div>
                   </div>
                 )}
 
-                {/* Rejected */}
                 {rejectedApps.length > 0 && (
                   <div>
                     <h3 className="text-sm font-bold text-foreground mb-3 flex items-center gap-2">
                       <X className="w-4 h-4 text-red-400" />
-                      נדחו ({rejectedApps.length})
+                      {t("platformAdmin.rejected")} ({rejectedApps.length})
                     </h3>
                     <div className="space-y-2">
                       {rejectedApps.map(app => (
-                        <ApplicationCard key={app.id} app={app} onClick={() => { setSelectedApp(app); setAdminNotes(app.admin_notes || ""); }} />
+                        <ApplicationCard key={app.id} app={app} statusConfig={statusConfig} lang={lang} onClick={() => { setSelectedApp(app); setAdminNotes(app.admin_notes || ""); }} />
                       ))}
                     </div>
                   </div>
@@ -345,12 +337,11 @@ const AdminApplications = () => {
             )}
           </TabsContent>
 
-          {/* === Stores Tab === */}
           <TabsContent value="stores" className="space-y-4">
             {allStores.length === 0 ? (
               <div className="text-center py-16">
                 <Store className="w-12 h-12 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="text-muted-foreground">אין חנויות עדיין</p>
+                <p className="text-muted-foreground">{t("platformAdmin.noStores")}</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -366,26 +357,15 @@ const AdminApplications = () => {
                     <div className="flex-1 min-w-0">
                       <p className="font-bold text-foreground text-sm truncate">{store.name}</p>
                       <p className="text-xs text-muted-foreground font-mono truncate" dir="ltr">/store/{store.slug}</p>
-                      {store.bio && <p className="text-xs text-muted-foreground mt-0.5 truncate">{store.bio}</p>}
                     </div>
                     <div className="flex items-center gap-2 shrink-0">
                       <Badge variant={store.is_active ? "default" : "secondary"} className="text-[10px]">
-                        {store.is_active ? "פעיל" : "לא פעיל"}
+                        {store.is_active ? t("platformAdmin.active") : t("platformAdmin.inactive")}
                       </Badge>
-                      <a
-                        href={`/store/${store.slug}`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-muted-foreground hover:text-foreground"
-                      >
+                      <a href={`/store/${store.slug}`} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-muted-foreground hover:text-foreground">
                         <Eye className="w-4 h-4" />
                       </a>
-                      <a
-                        href={`/store/${store.slug}/admin`}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-muted-foreground hover:text-primary"
-                      >
+                      <a href={`/store/${store.slug}/admin`} target="_blank" rel="noopener noreferrer" className="p-2 rounded-lg hover:bg-secondary/50 transition-colors text-muted-foreground hover:text-primary">
                         <Settings className="w-4 h-4" />
                       </a>
                     </div>
@@ -395,23 +375,22 @@ const AdminApplications = () => {
             )}
           </TabsContent>
 
-          {/* === Payments Tab === */}
           <TabsContent value="payments" className="space-y-4">
             <div className="flex items-center justify-between">
-              <h3 className="text-sm font-bold text-foreground">אפשרויות תשלום קריפטו</h3>
+              <h3 className="text-sm font-bold text-foreground">{t("platformAdmin.cryptoOptions")}</h3>
               <Button size="sm" variant="outline" onClick={() => setShowCryptoForm(!showCryptoForm)} className="text-xs">
-                <Plus className="w-3 h-3 ml-1" />הוסף
+                <Plus className="w-3 h-3 ml-1" />{t("platformAdmin.addCrypto")}
               </Button>
             </div>
 
             {showCryptoForm && (
               <motion.div initial={{ opacity: 0, height: 0 }} animate={{ opacity: 1, height: "auto" }} className="bg-card border border-border/50 rounded-xl p-4 space-y-3">
-                <Input value={newCoin} onChange={e => setNewCoin(e.target.value)} placeholder="שם מטבע (e.g. USDT, BTC)" className="h-10 bg-muted border-border/50 rounded-lg" />
-                <Input value={newNetwork} onChange={e => setNewNetwork(e.target.value)} placeholder="רשת (e.g. TRC20, ERC20)" className="h-10 bg-muted border-border/50 rounded-lg" />
-                <Input value={newAddress} onChange={e => setNewAddress(e.target.value)} placeholder="כתובת ארנק" className="h-10 bg-muted border-border/50 rounded-lg font-mono text-xs" dir="ltr" />
+                <Input value={newCoin} onChange={e => setNewCoin(e.target.value)} placeholder={t("platformAdmin.coinPlaceholder")} className="h-10 bg-muted border-border/50 rounded-lg" />
+                <Input value={newNetwork} onChange={e => setNewNetwork(e.target.value)} placeholder={t("platformAdmin.networkPlaceholder")} className="h-10 bg-muted border-border/50 rounded-lg" />
+                <Input value={newAddress} onChange={e => setNewAddress(e.target.value)} placeholder={t("platformAdmin.walletPlaceholder")} className="h-10 bg-muted border-border/50 rounded-lg font-mono text-xs" dir="ltr" />
                 <div className="flex gap-2">
-                  <Button size="sm" onClick={addCryptoOption} disabled={!newCoin || !newNetwork || !newAddress}>שמור</Button>
-                  <Button size="sm" variant="ghost" onClick={() => setShowCryptoForm(false)}>ביטול</Button>
+                  <Button size="sm" onClick={addCryptoOption} disabled={!newCoin || !newNetwork || !newAddress}>{t("platformAdmin.save")}</Button>
+                  <Button size="sm" variant="ghost" onClick={() => setShowCryptoForm(false)}>{t("platformAdmin.cancelBtn")}</Button>
                 </div>
               </motion.div>
             )}
@@ -419,8 +398,8 @@ const AdminApplications = () => {
             {activeCrypto.length === 0 ? (
               <div className="text-center py-12 bg-card border border-border/50 rounded-xl">
                 <CreditCard className="w-10 h-10 text-muted-foreground/30 mx-auto mb-3" />
-                <p className="text-sm text-muted-foreground">אין אפשרויות תשלום.</p>
-                <p className="text-xs text-muted-foreground mt-1">הוסף לפחות אחת כדי לאפשר הרשמת חנויות.</p>
+                <p className="text-sm text-muted-foreground">{t("platformAdmin.noCrypto")}</p>
+                <p className="text-xs text-muted-foreground mt-1">{t("platformAdmin.addOneAtLeast")}</p>
               </div>
             ) : (
               <div className="space-y-2">
@@ -433,7 +412,7 @@ const AdminApplications = () => {
                       </div>
                       <p className="text-xs text-muted-foreground font-mono mt-1 truncate" dir="ltr">{opt.wallet_address}</p>
                     </div>
-                    <button onClick={() => deleteCryptoOption(opt.id)} className="text-destructive hover:bg-destructive/10 p-2 rounded-lg transition-colors mr-2 shrink-0">
+                    <button onClick={() => deleteCryptoOption(opt.id)} className="text-destructive hover:bg-destructive/10 p-2 rounded-lg transition-colors shrink-0">
                       <Trash2 className="w-4 h-4" />
                     </button>
                   </div>
@@ -442,29 +421,27 @@ const AdminApplications = () => {
             )}
           </TabsContent>
 
-          {/* === Settings Tab === */}
           <TabsContent value="settings" className="space-y-4">
             <div className="bg-card border border-border/50 rounded-xl p-5 space-y-4">
-              <h3 className="text-sm font-bold text-foreground">הגדרות יצירת קשר לאישור</h3>
+              <h3 className="text-sm font-bold text-foreground">{t("platformAdmin.settingsTitle")}</h3>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">יוזר טלגרם לאישור</label>
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t("platformAdmin.telegramUser")}</label>
                 <Input value={contactTelegram} onChange={e => setContactTelegram(e.target.value)} placeholder="@username" className="h-10 bg-muted border-border/50 rounded-lg" dir="ltr" />
               </div>
               <div>
-                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">הודעה שתוצג למשתמש</label>
-                <Textarea value={contactMessage} onChange={e => setContactMessage(e.target.value)} placeholder="לאחר התשלום, שלח הודעה ליוזר הבא..." className="bg-muted border-border/50 rounded-lg min-h-[80px]" />
+                <label className="text-xs font-medium text-muted-foreground mb-1.5 block">{t("platformAdmin.messageLabel")}</label>
+                <Textarea value={contactMessage} onChange={e => setContactMessage(e.target.value)} className="bg-muted border-border/50 rounded-lg min-h-[80px]" />
               </div>
               <Button size="sm" onClick={saveSettings} disabled={savingSettings} className="w-full">
-                {savingSettings ? <Loader2 className="w-4 h-4 animate-spin" /> : "שמור הגדרות"}
+                {savingSettings ? <Loader2 className="w-4 h-4 animate-spin" /> : t("platformAdmin.saveSettings")}
               </Button>
             </div>
           </TabsContent>
         </Tabs>
       </div>
 
-      {/* === Application Detail Modal === */}
       <Dialog open={!!selectedApp} onOpenChange={(open) => { if (!open) { setSelectedApp(null); setAdminNotes(""); } }}>
-        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto" dir="rtl">
+        <DialogContent className="max-w-lg max-h-[90vh] overflow-y-auto">
           {selectedApp && (
             <>
               <DialogHeader>
@@ -488,28 +465,26 @@ const AdminApplications = () => {
 
               <Separator />
 
-              {/* Info rows */}
               <div className="space-y-3">
-                <DetailRow icon={User} label="מזהה משתמש" value={selectedApp.user_id} mono />
-                <DetailRow icon={Store} label="שם חנות" value={selectedApp.store_name} />
+                <DetailRow icon={User} label={t("platformAdmin.userId")} value={selectedApp.user_id} mono />
+                <DetailRow icon={Store} label={t("platformAdmin.storeName")} value={selectedApp.store_name} />
                 <DetailRow icon={Hash} label="Slug" value={selectedApp.slug} mono />
-                {selectedApp.bio && <DetailRow icon={MessageSquare} label="תיאור" value={selectedApp.bio} />}
-                {selectedApp.contact_phone && <DetailRow icon={ExternalLink} label="וואטסאפ" value={selectedApp.contact_phone} mono />}
-                {selectedApp.contact_telegram && <DetailRow icon={MessageSquare} label="טלגרם" value={selectedApp.contact_telegram} mono />}
-                <DetailRow icon={Clock} label="תאריך הגשה" value={
-                  new Date(selectedApp.created_at).toLocaleDateString("he-IL") + " • " +
-                  new Date(selectedApp.created_at).toLocaleTimeString("he-IL", { hour: "2-digit", minute: "2-digit" })
+                {selectedApp.bio && <DetailRow icon={MessageSquare} label={t("onboard.description")} value={selectedApp.bio} />}
+                {selectedApp.contact_phone && <DetailRow icon={ExternalLink} label={t("platformAdmin.whatsapp")} value={selectedApp.contact_phone} mono />}
+                {selectedApp.contact_telegram && <DetailRow icon={MessageSquare} label={t("platformAdmin.telegramLabel")} value={selectedApp.contact_telegram} mono />}
+                <DetailRow icon={Clock} label={t("platformAdmin.submittedDate")} value={
+                  new Date(selectedApp.created_at).toLocaleDateString(lang === "he" ? "he-IL" : "en-US") + " • " +
+                  new Date(selectedApp.created_at).toLocaleTimeString(lang === "he" ? "he-IL" : "en-US", { hour: "2-digit", minute: "2-digit" })
                 } />
               </div>
 
-              {/* Payment info */}
               {(selectedApp.payment_tx_hash || selectedApp.payment_proof_url) && (
                 <>
                   <Separator />
                   <div className="space-y-3">
                     <h4 className="text-sm font-bold text-foreground flex items-center gap-2">
                       <CreditCard className="w-4 h-4 text-primary" />
-                      פרטי תשלום
+                      {t("platformAdmin.paymentDetails")}
                     </h4>
                     {selectedApp.payment_tx_hash && (
                       <div>
@@ -523,7 +498,7 @@ const AdminApplications = () => {
                       <div>
                         <p className="text-xs text-muted-foreground mb-1.5 flex items-center gap-1">
                           <Image className="w-3 h-3" />
-                          צילום אישור תשלום
+                          {t("platformAdmin.paymentProof")}
                         </p>
                         <a href={selectedApp.payment_proof_url} target="_blank" rel="noopener noreferrer">
                           <img src={selectedApp.payment_proof_url} className="rounded-lg max-h-56 object-cover border border-border/50 hover:opacity-80 transition-opacity cursor-zoom-in" alt="proof" />
@@ -534,18 +509,16 @@ const AdminApplications = () => {
                 </>
               )}
 
-              {/* Admin notes */}
               {selectedApp.status !== "pending" && selectedApp.admin_notes && (
                 <>
                   <Separator />
                   <div>
-                    <p className="text-xs text-muted-foreground mb-1">הערות מנהל</p>
+                    <p className="text-xs text-muted-foreground mb-1">{t("platformAdmin.adminNotesLabel")}</p>
                     <p className="text-sm text-foreground bg-muted p-3 rounded-lg">{selectedApp.admin_notes}</p>
                   </div>
                 </>
               )}
 
-              {/* Action buttons for pending */}
               {selectedApp.status === "pending" && (
                 <>
                   <Separator />
@@ -553,7 +526,7 @@ const AdminApplications = () => {
                     <Textarea
                       value={adminNotes}
                       onChange={e => setAdminNotes(e.target.value)}
-                      placeholder="הערות מנהל (אופציונלי)"
+                      placeholder={t("platformAdmin.adminNotes")}
                       className="bg-muted border-border/50 rounded-lg min-h-[70px] text-sm"
                     />
                     <div className="flex gap-2">
@@ -562,7 +535,7 @@ const AdminApplications = () => {
                         disabled={processing}
                         className="flex-1 h-11 rounded-xl bg-green-600 hover:bg-green-700 text-white font-bold"
                       >
-                        {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 ml-1" />אשר וצור חנות</>}
+                        {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <><Check className="w-4 h-4 ml-1" />{t("platformAdmin.approve")}</>}
                       </Button>
                       <Button
                         onClick={() => handleReject(selectedApp)}
@@ -570,7 +543,7 @@ const AdminApplications = () => {
                         variant="destructive"
                         className="flex-1 h-11 rounded-xl font-bold"
                       >
-                        {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <><X className="w-4 h-4 ml-1" />דחה</>}
+                        {processing ? <Loader2 className="w-4 h-4 animate-spin" /> : <><X className="w-4 h-4 ml-1" />{t("platformAdmin.reject")}</>}
                       </Button>
                     </div>
                   </div>
@@ -584,14 +557,12 @@ const AdminApplications = () => {
   );
 };
 
-/* ---- Sub-components ---- */
-
-const ApplicationCard = ({ app, onClick }: { app: Application; onClick: () => void }) => (
+const ApplicationCard = ({ app, onClick, statusConfig, lang }: { app: Application; onClick: () => void; statusConfig: Record<string, any>; lang: string }) => (
   <motion.button
     initial={{ opacity: 0, y: 8 }}
     animate={{ opacity: 1, y: 0 }}
     onClick={onClick}
-    className="w-full text-right bg-card border border-border/50 rounded-xl p-4 hover:border-primary/40 transition-all group"
+    className="w-full text-start bg-card border border-border/50 rounded-xl p-4 hover:border-primary/40 transition-all group"
   >
     <div className="flex items-center gap-3">
       {app.logo_url ? (
@@ -605,12 +576,12 @@ const ApplicationCard = ({ app, onClick }: { app: Application; onClick: () => vo
         <p className="font-bold text-foreground text-sm truncate">{app.store_name}</p>
         <p className="text-xs text-muted-foreground font-mono truncate" dir="ltr">/store/{app.slug}</p>
       </div>
-      <div className="text-left shrink-0">
+      <div className="text-end shrink-0">
         <Badge variant={statusConfig[app.status].variant} className="text-[10px]">
           {statusConfig[app.status].text}
         </Badge>
         <p className="text-[10px] text-muted-foreground mt-1">
-          {new Date(app.created_at).toLocaleDateString("he-IL")}
+          {new Date(app.created_at).toLocaleDateString(lang === "he" ? "he-IL" : "en-US")}
         </p>
       </div>
     </div>
