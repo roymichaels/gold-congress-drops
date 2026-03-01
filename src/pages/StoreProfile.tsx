@@ -346,7 +346,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
             onClick={() => {
               const sandboxUrl = `${window.location.origin}/s/${slug}`;
               navigator.clipboard.writeText(sandboxUrl);
-              import("sonner").then(({ toast }) => toast.success("הלינק הועתק!"));
+              import("sonner").then(({ toast }) => toast.success(t("store.linkCopied")));
             }}
             className="h-9 px-4 bg-surface rounded-lg text-sm font-medium text-foreground flex items-center gap-1 hover:bg-surface-hover transition-colors"
           >
