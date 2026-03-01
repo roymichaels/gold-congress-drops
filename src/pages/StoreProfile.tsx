@@ -622,8 +622,8 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
       {activeTab === "info" && !activeGroup && (
         <div className="p-4 space-y-4">
           <div className="bg-surface rounded-xl p-4">
-            <h3 className="font-bold mb-2">אודות</h3>
-            <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio || "אין תיאור"}</p>
+            <h3 className="font-bold mb-2">{t("store.about")}</h3>
+            <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio || t("store.noDescription")}</p>
           </div>
           {(store?.contact_phone || store?.contact_whatsapp || store?.contact_telegram) && (
             <div className="bg-surface rounded-xl p-4 space-y-3">
