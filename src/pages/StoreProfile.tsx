@@ -322,7 +322,7 @@ const StoreProfile = ({ sandboxed = false }: { sandboxed?: boolean }) => {
 
         <div className="mb-3">
           <p className="font-bold text-sm">{storeName}</p>
-          <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio || "אין תיאור"}</p>
+          <p className="text-sm text-muted-foreground whitespace-pre-line">{storeBio || t("store.noDescription")}</p>
         </div>
 
         <div className="flex gap-2 mb-4">
